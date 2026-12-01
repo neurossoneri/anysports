@@ -14,7 +14,7 @@
   },
   "contact": {
     "title": "Write to me",
-    "lead": "A few words about you and what you are looking for are enough. The details can wait for our conversation.",
+    "lead": "A few words about you and what you are looking for are enough. The details can wait for our conversation.\n\nYour message is confidential. I will personally get back to you within few days.",
     "formName": "Your name",
     "formReach": "Best way to reach you back (email, phone number @ WhatsApp / Telegram)",
     "formMessage": "Leave your message",
@@ -23,8 +23,8 @@
     "formNote": "Your information will be used solely to respond to your enquiry. For details on how your personal data is handled, please see our [Privacy Policy]."
   },
   "free": {
-    "title": "An introductory conversation is free",
-    "text": "It's simply an opportunity to meet, ask questions and explore whether this work feels right for you\n\n",
+    "title": "Online sessions available worldwide in English",
+    "text": "Get in touch for a free introductory conversation to explore whether this work feels right for you",
     "cta": "Write to me"
   },
   "qa": {
