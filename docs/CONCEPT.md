@@ -51,7 +51,7 @@ First person, calm, warm, short sentences. Questions are asked gently and never 
 ## 5. Visual language
 
 - **Palette:** dawn sky `#e2ecfc`, lavender mist `#ebe4f8`, sea mint `#dcf1ea`, ink blue `#1b3452`, deep dusk `#1d3a70`. A warm apricot appears only in the change quote. Dark theme keeps the same moods at night.
-- **Type:** Source Serif 4 for headings and calm reading, Inter for small interface text, **Caveat** for everything handwritten.
+- **Type:** two fonts only (typography-nav-v1): **Lora** for headings H1 and H2 and for highlighted quotations (italic), **Manrope** for body text, subheadings H3 and H4, menu, buttons, form labels, captions and footer. Sizes live in one place, `fonts/fonts.css`.
 - **Shapes:** organic outlines (`--r-hero-*`, `--r-leaf`, `--r-egg`, `--r-cloud`); cards use large, unequal corner radii; photos are never plain rectangles. A test fails if `border-radius: 0` appears.
 - **Motion language:** slow, soft, breathing. One orchestrated arrival (hero), one signature gesture (handwriting), a few loops (blob morph, ripples, butterfly). Ordinary text only fades. A pointer-following light adds the feeling of being drawn in. Everything respects `prefers-reduced-motion`.
 - **Handwriting reveal:** each letter fades in from a soft blur with a small wipe, left to right, paced so a quote takes about three seconds; a hand-drawn stroke is drawn last. Screen readers get the full quote as plain text.
@@ -241,3 +241,14 @@ First person, calm, warm, short sentences. Questions are asked gently and never 
 - Ничего не парит над страницей, кроме полосы сохранения. Размытия (`backdrop-filter`) в панели запрещены тестом.
 - Тест `check_admin_look` держит эти решения. Он не зависит от текстов и фото, которые владелица меняет сама.
 - Сайт для посетителей этим обновлением не менялся.
+
+## Типографика, навигация, проще панель (typography-nav-v1)
+
+- **Два шрифта, одно место для размеров.** Lora для заголовков и выделенных цитат (курсив), Manrope для всего остального. Размеры, интерлиньяж и отступы в конце `fonts/fonts.css`; сайт, статьи и редактор текста в панели читают их оттуда. Новый шрифт или размер добавляется только там. Причина решения: раньше размеры и шрифты были разбросаны по десяткам правил и по меткам внутри текстов, поэтому панель и сайт расходились.
+- **Курсив только у выделенных цитат** (блоки «Цитата», «Фраза», плашка). Крупная вводная фраза и итоговая строка Lora без курсива. Жирный Manrope внутри абзацев не используется как приём оформления.
+- **Выравнивание.** Текст по левому краю; «по ширине» это выбор для отдельного абзаца.
+- **Меню в первом экране.** Название, «Sessions» (три раздела), «My Story», «Write to Me». Не липкое: оно стоит там, где просила владелица, на тёмном фоне, не на фото. После двух сессий кнопка ведёт к форме. Мысль: у посетителя несколько простых путей к форме без прокрутки.
+- **Меньше настроек.** Каждая настройка, которую владелица не использует, это лишняя прокрутка в панели. Ширина, положение, выравнивание и стиль абзаца определяются расположением раздела и общей типографикой. Редкие настройки свёрнуты.
+- **Плашка с фото**: позиция и цвет текста выбираются, потому что у каждого кадра своя композиция.
+- **SEO в панели**: заголовок, описание, поисковые фразы, превью ссылки. Честное ограничение: одна страница, у разделов нет своих заголовков для поиска; «ключевые слова» почти не влияют на Google.
+- Миграция убрала из текстов метки шрифта и размера; старые метки, которые могут появиться снова, молча пропускаются.

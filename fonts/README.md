@@ -1,16 +1,22 @@
-# Fonts
+# Шрифты
 
-These files are the web fonts of the site. They are served from the site itself (`assets/fonts/` after the build),
-so a visitor's browser does not connect to Google or any other font provider. Nothing is downloaded at build time.
+Файлы этой папки отдаются самим сайтом (после сборки они лежат в `assets/fonts/`), поэтому браузер посетителя не обращается ни к Google, ни к другому сервису шрифтов. При сборке ничего не скачивается.
 
-| Family | Use | Licence |
-|---|---|---|
-| Inter | text and small interface text (a neo-grotesque in the Helvetica / "Swiss style" tradition) | SIL OFL 1.1, (c) The Inter Project Authors |
-| Source Serif 4 | headings and calm reading | SIL OFL 1.1, (c) Adobe |
-| Caveat | handwritten quotations | SIL OFL 1.1, (c) The Caveat Project Authors |
+На сайте ровно два шрифта. Других нет ни в папке, ни в панели.
 
-Licence text: https://openfontlicense.org (SIL Open Font License, Version 1.1). The files are variable WOFF2 fonts;
-`fonts.css` holds the `@font-face` rules and `unicode-range`, so the browser loads only the subsets a page needs.
+| Семейство | Где используется | Файлы | Лицензия |
+|---|---|---|---|
+| Lora | заголовки H1 и H2, выделенные цитаты (курсив) | `lora-normal-*.woff`, `lora-italic-*.woff` (переменный, вес 400–700) | SIL OFL 1.1, © The Lora Project Authors |
+| Manrope | основной текст, подзаголовки H3 и H4, меню, кнопки, поля формы, подписи, подвал | `manrope-normal-*.woff2` (переменный, вес 200–800; на сайте 400, 500, 600) | SIL OFL 1.1, © The Manrope Project Authors |
 
-To replace a font, put the new `.woff2` files here, update `fonts.css`, and (for the preload hints) the names in
-`FONT_PRELOAD` in `scripts/build.py`. The tests check that every file listed in `fonts.css` exists.
+`-latin` и `-latin-ext` это два набора знаков: браузер загружает только тот, который нужен странице.
+
+Текст лицензии: https://openfontlicense.org (SIL Open Font License, Version 1.1).
+
+## Где заданы размеры
+
+Один раз, в конце `fonts.css`, блок `typography-v1`: названия шрифтов (`--font-heading`, `--font-body`), размеры (`--fs-*`), интерлиньяж (`--lh-*`) и отступы (`--gap-*`) для компьютера (от 768 px) и телефона. Сайт, страницы статей и редактор текста в панели берут значения оттуда, поэтому они совпадают.
+
+## Как заменить шрифт
+
+Положите новые файлы сюда, поправьте `@font-face` в `fonts.css` и список `FONT_PRELOAD` в `scripts/build.py` (подсказки для предзагрузки). Тесты проверяют, что каждый файл из `fonts.css` существует и что в нём лежит шрифт.

@@ -50,19 +50,26 @@ UI = {
     },
 }
 
+# nav-v1: подписи быстрой навигации и кнопки после сессий. Правятся в панели (Тексты → «Меню и кнопки»); эти значения нужны, если группа nav пропала из home_en.json.
+NAV_DEFAULTS = {'nav.sessions': 'Sessions', 'nav.intro': 'Intuition in sport', 'nav.intuition': 'Intuition session', 'nav.reflection': 'Reflection session',
+                'nav.story': 'My Story', 'nav.write': 'Write to Me', 'nav.menu': 'Menu', 'nav.cta': 'Arrange an introductory conversation'}
+# (id раздела, ключ подписи): состав меню. Пункт, чьего раздела нет на странице, не показывается. Sessions раскрывается списком из трёх.
+NAV_SESSIONS = (('intro', 'nav.intro'), ('sessions', 'nav.intuition'), ('change', 'nav.reflection'))
+NAV_LINKS = (('about', 'nav.story'), ('contact', 'nav.write'))
+CTA_SECTIONS = ('sessions', 'change')   # после этих разделов стоит кнопка «Arrange an introductory conversation»
+
 # Fonts are stored on this site (fonts/ is copied to assets/fonts/), so a visitor's browser never contacts a font provider.
 FONT_CSS = 'assets/fonts/fonts.css'
-FONT_PRELOAD = ('inter-normal-latin', 'source-serif-4-normal-latin', 'source-serif-4-italic-latin')   # used above the fold
+FONT_PRELOAD = ('manrope-normal-latin.woff2', 'lora-normal-latin.woff', 'lora-italic-latin.woff')   # used above the fold (name with extension)
 
 
 def font_links(preload):
     """Preload hints and the stylesheet of the self-hosted fonts. The hrefs are relative: on pages with <base> that tag must come first."""
-    hints = ''.join(f'<link rel="preload" href="assets/fonts/{name}.woff2" as="font" type="font/woff2" crossorigin>' for name in preload)
+    hints = ''.join(f'<link rel="preload" href="assets/fonts/{name}" as="font" type="font/{name.rsplit(".", 1)[1]}" crossorigin>' for name in preload)
     return hints + f'<link rel="stylesheet" href="{FONT_CSS}">'
 
 
 FONT_LINKS = font_links(FONT_PRELOAD)
-HOME_FONT_LINKS = font_links(FONT_PRELOAD + ('caveat-normal-latin',))
 PROGRESS_JS = "<script>(function(){if(window.CSS&&CSS.supports&&CSS.supports('animation-timeline','scroll()')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)return;var b=document.querySelector('.scroll-progress');function u(){var m=document.documentElement.scrollHeight-innerHeight;b.style.setProperty('--p',m>0?Math.min(1,scrollY/m).toFixed(4):0)}addEventListener('scroll',u,{passive:true});u()})()</script>"
 VALID_SLUG = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 SAFE_IMAGE = re.compile(r'^(?:media/|images/)[\w\-/%.]+\.(?:jpe?g|png|gif|webp|avif)$', re.I)
@@ -136,6 +143,11 @@ def esc(v):
 def brand_name(site):
     """The site's name (Sport Intuitive). Separate from the author's personal name."""
     return str(site.get('brand') or '').strip() or BRAND_DEFAULT
+
+
+def brand_short(site):
+    """The part of the name before a vertical bar: "Sport Intuitive | Intuition and Self-Discovery for Athletes" is shown as "Sport Intuitive" in the menu."""
+    return brand_name(site).split('|')[0].strip() or BRAND_DEFAULT
 
 
 def read_json(path):
@@ -357,10 +369,10 @@ def seo_head(site, public_url, copy=None, cover=''):
         if copy.get('hero.alt'):
             out += f'  <meta property="og:image:alt" content="{esc(copy["hero.alt"])}">\n'
     out += f'  <meta name="twitter:card" content="{"summary_large_image" if cover else "summary"}">\n'
-    if copy.get('meta.fullTitle'):
-        out += f'  <meta name="twitter:title" content="{esc(copy["meta.fullTitle"])}">\n'
-    if copy.get('meta.description'):
-        out += f'  <meta name="twitter:description" content="{esc(copy["meta.description"])}">\n'
+    if copy.get('meta.ogTitle'):
+        out += f'  <meta name="twitter:title" content="{esc(copy["meta.ogTitle"])}">\n'
+    if copy.get('meta.ogDescription'):
+        out += f'  <meta name="twitter:description" content="{esc(copy["meta.ogDescription"])}">\n'
     if image:
         out += f'  <meta name="twitter:image" content="{esc(image)}">\n'
     if name:
@@ -386,11 +398,15 @@ def collect_values(site):
         role = str(site.get('role_' + lang) or '').strip()
         brand = brand_name(site)
         title = flat.get('meta.title', '').strip()
+        full_title = f'{title} — {brand}' if title else brand
         values[lang] = {
-            **UI[lang], **flat,
+            **UI[lang], **NAV_DEFAULTS, **{k: v for k, v in flat.items() if v.strip() or k not in NAV_DEFAULTS},
             'brand': brand, 'portraitName': name, 'portraitJob': role,
             'footerName': f'{brand} · {name}' if name else brand,
-            'meta.fullTitle': f'{title} — {brand}' if title else brand,
+            'meta.fullTitle': full_title,
+            # seo-v1: заголовок и описание для превью ссылки; пустые поля берут заголовок и описание страницы
+            'meta.ogTitle': flat.get('meta.og_title', '').strip() or full_title,
+            'meta.ogDescription': flat.get('meta.og_description', '').strip() or flat.get('meta.description', '').strip(),
         }
     return values
 
@@ -470,7 +486,7 @@ def size_attrs(path):
     return f' width="{size[0]}" height="{size[1]}"' if size else ''
 
 
-def make_og_cover(site):
+def make_og_cover(site, chosen=''):
     """A 1200x630 JPEG of the first-screen photograph for link previews (social networks do not take WebP). Returns its path in the site, or ''.
     A vertical photograph is shown whole, on a blurred and darkened copy of itself, so the face is never cut off; a landscape one is cut to shape."""
     try:
@@ -478,7 +494,9 @@ def make_og_cover(site):
     except ImportError:
         return ''
     try:
-        rel = photo_path(site.get('portrait'))
+        rel = photo_path(chosen) if chosen else ''
+        if not rel or not (OUT / rel).is_file():
+            rel = photo_path(site.get('portrait'))
         source = OUT / rel if rel else None
         if not source or not source.is_file():
             return ''
@@ -600,19 +618,18 @@ TEXT_LOOKS = (
     ('panel', 'Плашка с линией слева'),
     ('dropcap', 'Обычный текст, первая буква крупно'),
     ('finale', 'Итоговая фраза по центру'),
-    ('hand', 'Рукописная строка по центру'),
 )
-ASIDE_LOOKS = (('quiet', 'Тихая: обычным шрифтом, без рамки'), ('closing', 'Заключительная: узкая колонка, много воздуха (для конца страницы)'), ('hand', 'Рукописью (Caveat), без плашки'), ('panel', 'На плашке (цвет и шрифт выбираются; можно с фото за текстом)'))
-QUOTE_SIZES = (('auto', 'Автоматически (длинные фразы мельче)'), ('large', 'Крупно'), ('small', 'Помельче'))
+ASIDE_LOOKS = (('quiet', 'Тихая: без рамки'), ('closing', 'Заключительная: узкая колонка, много воздуха (для конца страницы)'), ('panel', 'На плашке (можно с фото за текстом)'))
 PHOTO_PLACES = (('inline', 'В тексте'), ('side', 'Сбоку, в боковой колонке'))
 ASIDE_TINTS = (('auto', 'Автоматически (на тёмном фоне светлее фона, на светлом тёмная)'), ('sea', 'Морская, светлее тёмного фона'), ('night', 'Тёмная'),
                ('sand', 'Светлая, песочная'), ('mist', 'Светлая, голубая'))
-ASIDE_FACES = (('book', 'Книжный: прямой шрифт с засечками'), ('bold', 'Жирный'), ('caps', 'Заглавными'), ('sans', 'Прямой, без засечек'))
+ASIDE_PLACES = (('bottom', 'Внизу'), ('middle', 'По центру'), ('top', 'Вверху'))   # где стоит текст на плашке с фото
+ASIDE_INKS = (('light', 'Светлый (для тёмных фото)'), ('dark', 'Тёмный (для светлых фото)'))
+# Старые значения, которых больше нет: рукописный вид и прежний выбор «вид» понимаются как ближайший из оставшихся, без предупреждения.
+LEGACY_LOOKS = {'text': {'hand': 'finale'}, 'aside': {'hand': 'quiet'}}
 BAND_BLURS = (('none', 'Без размытия'), ('soft', 'Лёгкое'), ('medium', 'Сильнее'))
 BAND_HEIGHTS = (('low', 'Невысокая полоса'), ('medium', 'Средняя'), ('tall', 'Высокая'))
 FINAL_POSITIONS = (('after', 'После шести тем'), ('before', 'Перед шестью темами'))
-HERO_FONTS = (('serif', 'Книжный (как сейчас)'), ('sans', 'Без засечек'), ('bold', 'Жирный'), ('caps', 'Заглавными'))
-HERO_SIZES = (('small', 'Помельче'), ('normal', 'Как сейчас'), ('large', 'Крупнее'))
 PHONE_HEROES = (('side', 'Рядом с текстом, узкая полоса (как сейчас)'), ('top', 'Сверху на всю ширину, текст под фото'))
 THEME_COUNT = 6
 
@@ -622,55 +639,35 @@ def _opts(pairs):
 
 
 SLOT_OPTIONS = [['', '— нет —']] + [[n, f'Фото {n}'] for n in PLACE_SLOTS]
-# block-layout-v1: ширина, положение и выравнивание блоков «Текст» и «Цитата». Выбираются в панели; «auto» значит «как задано разделом».
-BLOCK_WIDTHS = (('auto', 'По умолчанию (как у раздела)'), ('narrow', 'Узкая: около трети экрана'), ('medium', 'Средняя: около 40% экрана'),
-                ('wide', 'Широкая: около половины экрана'), ('full', 'На всю колонку раздела'))
-BLOCK_POSITIONS = (('auto', 'По умолчанию'), ('left', 'У левого края колонки'), ('center', 'По центру колонки'), ('right', 'У правого края колонки'))
-BLOCK_ALIGNS = (('auto', 'По умолчанию'), ('left', 'По левому краю'), ('center', 'По центру'), ('right', 'По правому краю'))
-# text-styles-v1: готовые стили абзацев. «auto» = как задано разделом; 1–4 = один и тот же вид в любом разделе.
-BLOCK_STYLES = (('auto', 'По умолчанию (как задано разделом)'),
-                ('1', 'Стиль 1: основной текст (как в большей части сайта)'),
-                ('2', 'Стиль 2: книжный (с засечками, крупнее и ярче)'),
-                ('3', 'Стиль 3: акцентная цитата (с засечками, цветная)'),
-                ('4', 'Стиль 4: тихая заметка (мелкий, приглушённый)'))
-BLOCK_LAYOUT_ATTRS = (('style', 'data-st', BLOCK_STYLES), ('width', 'data-w', BLOCK_WIDTHS), ('position', 'data-pos', BLOCK_POSITIONS), ('align', 'data-al', BLOCK_ALIGNS))
-BLOCK_LAYOUT_FIELDS = [
-    {'name': 'style', 'label': 'Стиль абзацев', 'type': 'select', 'options': _opts(BLOCK_STYLES), 'default': 'auto',
-     'hint': 'Готовые варианты. «Стиль 1» это основной текст сайта: выберите его, чтобы блок не выделялся среди остального текста.'},
-    {'name': 'width', 'label': 'Ширина блока', 'type': 'select', 'options': _opts(BLOCK_WIDTHS), 'default': 'auto',
-     'hint': 'Размеры указаны для компьютера; на телефоне блок всегда на всю ширину экрана.'},
-    {'name': 'position', 'label': 'Где стоит блок в колонке раздела', 'type': 'select', 'options': _opts(BLOCK_POSITIONS), 'default': 'auto',
-     'hint': 'Заметно, когда блок уже колонки раздела: сначала выберите ширину.'},
-    {'name': 'align', 'label': 'Выравнивание текста', 'type': 'select', 'options': _opts(BLOCK_ALIGNS), 'default': 'auto'},
-]
+# Поля с 'advanced': True в панели лежат в свёрнутой строке «Дополнительно», чтобы карточка блока оставалась короткой.
 BLOCK_TYPES = {
     'text': {
         'label': 'Текст', 'add': 'Текст',
-        'hint': 'Абзацы разделяйте пустой строкой. Подзаголовок необязателен.',
+        'hint': 'Абзацы разделяйте пустой строкой. Подзаголовок необязателен. Шрифты и размеры заданы на сайте одни для всех блоков и здесь не выбираются.',
         'fields': [
             {'name': 'heading', 'label': 'Подзаголовок (необязательно)', 'type': 'string', 'rich': 'line'},
             {'name': 'body', 'label': 'Текст', 'type': 'text', 'rich': 'full'},
-            {'name': 'note', 'label': 'Мелкая приписка под текстом (необязательно)', 'type': 'text', 'rich': 'inline'},
-            {'name': 'look', 'label': 'Оформление', 'type': 'select', 'options': _opts(TEXT_LOOKS), 'default': 'plain'},
-        ] + BLOCK_LAYOUT_FIELDS,
+            {'name': 'note', 'label': 'Мелкая приписка под текстом (необязательно)', 'type': 'text', 'rich': 'inline', 'advanced': True},
+            {'name': 'look', 'label': 'Оформление', 'type': 'select', 'options': _opts(TEXT_LOOKS), 'default': 'plain', 'advanced': True},
+        ],
     },
     'quote': {
         'label': 'Цитата', 'add': 'Цитата',
-        'hint': 'Выделенная мысль внутри текста: крупнее, цветом, без курсива и без линии, без отступа слева. Подпись: начните новую строку с тире. Для отдельного высказывания лучше блок «Фраза».',
+        'hint': 'Выделенная мысль внутри текста (Lora, курсив). Подпись: начните новую строку с тире. Для отдельного высказывания лучше блок «Фраза».',
         'fields': [
             {'name': 'text', 'label': 'Цитата', 'type': 'text', 'rich': 'inline'},
-            {'name': 'size', 'label': 'Размер', 'type': 'select', 'options': _opts(QUOTE_SIZES), 'default': 'auto'},
-        ] + BLOCK_LAYOUT_FIELDS,
+        ],
     },
     'aside': {
         'label': 'Фраза', 'add': 'Фраза',
-        'hint': 'Отдельное высказывание. «Тихая» по умолчанию, рукописью (Caveat) только когда это уместно. В разделе с боковой колонкой стоит сбоку, в остальных прямо в тексте. Перенос строки здесь это перенос строки во фразе. Подпись: начните новую строку с тире («— Рик Рубин, The Creative Act»), и она встанет мельче и отдельной строкой.',
+        'hint': 'Отдельное высказывание (Lora, курсив). В разделе с боковой колонкой все «Фразы» стоят сбоку, а в остальных прямо в тексте. Перенос строки здесь это перенос строки во фразе. Подпись: начните новую строку с тире («— Рик Рубин, The Creative Act»), и она встанет мельче и отдельной строкой.',
         'fields': [
             {'name': 'text', 'label': 'Фраза', 'type': 'text', 'rich': 'inline'},
             {'name': 'look', 'label': 'Вид фразы', 'type': 'select', 'options': _opts(ASIDE_LOOKS), 'default': 'quiet'},
             {'name': 'photo', 'label': 'Фото за фразой (необязательно)', 'type': 'photo', 'default': '', 'showIf': {'look': ['panel']}},
-            {'name': 'tint', 'label': 'Цвет плашки (когда за фразой нет фото)', 'type': 'select', 'options': _opts(ASIDE_TINTS), 'default': 'auto', 'showIf': {'look': ['panel']}},
-            {'name': 'face', 'label': 'Шрифт фразы', 'type': 'select', 'options': _opts(ASIDE_FACES), 'default': 'book', 'showIf': {'look': ['panel', 'quiet', 'closing']}},
+            {'name': 'tint', 'label': 'Цвет плашки', 'type': 'select', 'options': _opts(ASIDE_TINTS), 'default': 'auto', 'showIf': {'look': ['panel'], 'photo': ['']}},
+            {'name': 'pos', 'label': 'Где стоит текст на фото', 'type': 'select', 'options': _opts(ASIDE_PLACES), 'default': 'bottom', 'showIf': {'look': ['panel'], 'photo': ['*']}},
+            {'name': 'ink', 'label': 'Цвет текста на фото', 'type': 'select', 'options': _opts(ASIDE_INKS), 'default': 'light', 'showIf': {'look': ['panel'], 'photo': ['*']}},
         ],
     },
     'photos': {
@@ -750,6 +747,8 @@ def clean_block(raw, where):
     for field in BLOCK_TYPES[kind]['fields']:
         value = raw.get(field['name'], field.get('default', ''))
         value = '' if value is None else str(value)
+        if field['name'] == 'look':
+            value = LEGACY_LOOKS.get(kind, {}).get(value, value)
         if field['type'] == 'photo':
             value = value.strip()
             if value and value not in PLACE_SLOTS and not photo_ref_ok(value):
@@ -807,31 +806,32 @@ def load_sections():
 # ---------- rich text (richtext-v1): a few safe marks inside the texts, written by the dashboard's editor ----------
 # Marks: [b] [i] [size=lg] [color=blue] [font=lora] ... [/b]; at the start of a paragraph [align=center] [indent=2].
 # Only the names below exist: no free CSS, no HTML. Anything else stays plain text, so a text can never break the page.
-RICH_SIZES = (('sm', 'Мелкий', '.85em'), ('lg', 'Крупный', '1.3em'), ('xl', 'Очень крупный', '1.7em'), ('xxl', 'Огромный', '2.2em'))
-RICH_COLORS = (('blue', 'Синий', '#245f9c', '#8dbdf0'), ('green', 'Зелёный', '#1f7a67', '#6fd2b8'), ('gold', 'Золотой', '#8a5d00', '#f2c85b'),
-               ('rose', 'Терракотовый', '#b4533c', '#f0a08a'), ('plum', 'Сливовый', '#7a4a8c', '#c9a3e0'), ('gray', 'Серый', '#5d6b78', '#b4c2cf'))
-RICH_FONTS = (('base', 'Как обычный текст (Inter)', 'var(--sans)', ''), ('serif', 'Книжный (Source Serif)', 'var(--serif)', ''),
-              ('hand', 'Рукописный (Caveat)', 'var(--hand)', ''),
-              ('lora', 'Lora', '"Lora",Georgia,serif', 'Lora'), ('playfair', 'Playfair Display', '"Playfair Display",Georgia,serif', 'Playfair Display'),
-              ('merriweather', 'Merriweather', '"Merriweather",Georgia,serif', 'Merriweather'),
-              ('montserrat', 'Montserrat', '"Montserrat",Arial,sans-serif', 'Montserrat'), ('opensans', 'Open Sans', '"Open Sans",Arial,sans-serif', 'Open Sans'),
-              ('roboto', 'Roboto', '"Roboto",Arial,sans-serif', 'Roboto'), ('raleway', 'Raleway', '"Raleway",Arial,sans-serif', 'Raleway'),
-              ('nunito', 'Nunito', '"Nunito",Arial,sans-serif', 'Nunito'))
-RICH_ALIGNS = ('left', 'center', 'right')
+RICH_COLORS = (('dark', 'Тёмный', '#10243a', '#10243a'), ('light', 'Светлый', '#f1f6fb', '#f1f6fb'), ('accent', 'Акцентный (синий)', '#245f9c', '#8dbdf0'))
+# typography-v1: размеры и шрифты внутри текста больше не выбираются (их задаёт fonts/fonts.css). Старые метки из прежних текстов
+# не показываются на сайте буквами: они молча пропускаются. Прежние цвета: синий и зелёный стали акцентным, остальные пропускаются.
+RICH_LEGACY = {'size': {'sm', 'lg', 'xl', 'xxl'},
+               'font': {'base', 'serif', 'hand', 'lora', 'playfair', 'merriweather', 'montserrat', 'opensans', 'roboto', 'raleway', 'nunito'},
+               'color': {'gold', 'rose', 'plum', 'gray'}}
+RICH_LEGACY_COLORS = {'blue': 'accent', 'green': 'accent'}
+RICH_ALIGNS = ('left', 'center', 'right', 'justify')
 RICH_INDENTS = ('1', '2', '3')
-RICH_VALUES = {'size': {k for k, *_ in RICH_SIZES}, 'color': {k for k, *_ in RICH_COLORS}, 'font': {k for k, *_ in RICH_FONTS}}
+RICH_VALUES = {'color': {k for k, *_ in RICH_COLORS}}
 RICH_TOKEN = re.compile(r'\\\[|\[(/?)(b|i|size|color|font)(?:=([a-z0-9]+))?\]')
 RICH_DIRECTIVE_HEAD = re.compile(r'^\s*((?:\[(?:align|indent)=[a-z0-9]+\])+)')
 RICH_SITE_SCOPE = ':is(.b,.qa-a)'
-GOOGLE_FONT_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
-GOOGLE_FONT_SUBSETS = ('latin', 'latin-ext')
 
 
 def _rich_class(tag, value):
-    """The CSS class of one opening mark, or '' when the mark is not one of ours (it is then shown as plain text)."""
+    """The CSS class of one opening mark; None for an old mark that is skipped silently; '' when the mark is not one of ours (it is then shown as plain text)."""
     if tag in ('b', 'i'):
         return f'rc-{tag}' if value is None else ''
-    return f'rc-{tag[0]}-{value}' if value in RICH_VALUES[tag] else ''
+    if value is None:
+        return ''
+    if tag == 'color':
+        value = RICH_LEGACY_COLORS.get(value, value)
+        if value in RICH_VALUES['color']:
+            return f'rc-c-{value}'
+    return None if value in RICH_LEGACY.get(tag, ()) else ''
 
 
 def rich_inline(text):
@@ -851,22 +851,25 @@ def rich_inline(text):
             reopen = []
             while stack:
                 item = stack.pop()
-                out.append('</span>')
+                if item[1]:
+                    out.append('</span>')
                 if item[0] == tag:
                     break
                 reopen.append(item)
             for item in reversed(reopen):
                 stack.append(item)
-                out.append(f'<span class="rc {item[1]}">')
+                if item[1]:
+                    out.append(f'<span class="rc {item[1]}">')
         else:
             cls = _rich_class(tag, value)
-            if not cls:
+            if cls == '':
                 out.append(esc(m.group(0)))
                 continue
             stack.append((tag, cls))
-            out.append(f'<span class="rc {cls}">')
+            if cls:
+                out.append(f'<span class="rc {cls}">')
     out.append(esc(text[pos:]))
-    out.extend('</span>' for _ in stack)
+    out.extend('</span>' for _, cls in stack if cls)
     return ''.join(out)
 
 
@@ -915,10 +918,9 @@ def rich_css(scope):
     """The styles of the marks. `scope` is the selector in front of them (the site: the blocks and the answers; the dashboard: its editor)."""
     rules = [f'{scope} .rc {{ display:inline; margin:0; padding:0; max-width:none; color:inherit; font:inherit; letter-spacing:inherit; text-transform:none; }}',
              f'{scope} .rc-b {{ font-weight:700; }}', f'{scope} .rc-i {{ font-style:italic; }}']
-    rules += [f'{scope} .rc-s-{key} {{ font-size:{size}; line-height:1.25; }}' for key, _, size in RICH_SIZES]
     rules += [f'{scope} .rc-c-{key} {{ color:var(--rc-{key}); }}' for key, *_ in RICH_COLORS]
-    rules += [f'{scope} .rc-f-{key} {{ font-family:{stack}; }}' for key, _, stack, _g in RICH_FONTS]
-    rules += [f'{scope} p.rc-a-center {{ text-align:center; margin-inline:auto; }}', f'{scope} p.rc-a-right {{ text-align:right; margin-left:auto; }}']
+    rules += [f'{scope} p.rc-a-center {{ text-align:center; margin-inline:auto; }}', f'{scope} p.rc-a-right {{ text-align:right; margin-left:auto; }}',
+              f'{scope} p.rc-a-justify {{ text-align:justify; hyphens:auto; -webkit-hyphens:auto; }}']
     rules += [f'{scope} p.rc-in-{n} {{ padding-left:{n * 1.5:g}em; }}' for n in (1, 2, 3)]
     return '\n    '.join(rules)
 
@@ -931,73 +933,9 @@ def rich_vars(light, dark):
 
 def rich_schema():
     """What the dashboard's editor needs: the same names and styles as the site (one source of truth)."""
-    return {'sizes': [[k, label] for k, label, _ in RICH_SIZES], 'colors': [[k, label, light, dark] for k, label, light, dark in RICH_COLORS],
-            'fonts': [[k, label, stack, google] for k, label, stack, google in RICH_FONTS],
+    return {'colors': [[k, label, light, dark] for k, label, light, dark in RICH_COLORS], 'aligns': list(RICH_ALIGNS),
+            'legacy': {'colors': RICH_LEGACY_COLORS, 'dropped': {k: sorted(v) for k, v in RICH_LEGACY.items()}},
             'css': rich_css('.rt-surface'), 'vars': rich_vars('.rt-surface', '.rt-surface.dark')}
-
-
-def http_get(url):
-    """One download (replaced by the tests). Raises on any failure."""
-    import urllib.request
-    request = urllib.request.Request(url, headers={'User-Agent': GOOGLE_FONT_AGENT})
-    with urllib.request.urlopen(request, timeout=25) as response:
-        return response.read()
-
-
-def google_font_css(family):
-    """The stylesheet Google serves for one family (variable weights; with italics when the family has them)."""
-    name = family.replace(' ', '+')
-    last = None
-    for axes in (':ital,wght@0,400..700;1,400..700', ':wght@400..700', ''):
-        try:
-            return http_get(f'https://fonts.googleapis.com/css2?family={name}{axes}&display=swap').decode('utf-8')
-        except Exception as exc:   # a family without italics answers 400: the next form is tried
-            last = exc
-    raise last
-
-
-def build_rich_fonts(used):
-    """Fonts chosen in the texts are downloaded once at build time and stored on the site: visitors never contact Google.
-    Returns the stylesheet text ('' when nothing is used or nothing could be downloaded; the text then falls back to a similar system font)."""
-    wanted = [f for f in RICH_FONTS if f[0] in used and f[3]]
-    if not wanted:
-        return ''
-    folder = OUT / 'assets/fonts/rich'
-    css_parts = []
-    for key, _label, _stack, family in wanted:
-        try:
-            source = google_font_css(family)
-            faces = re.findall(r'/\*\s*([\w-]+)\s*\*/\s*(@font-face\s*\{[^}]*\})', source)
-            got = 0
-            for subset, face in faces:
-                if subset not in GOOGLE_FONT_SUBSETS:
-                    continue
-                url = re.search(r'url\((https://fonts\.gstatic\.com/[^)\s]+\.woff2)\)', face)
-                if not url:
-                    continue
-                style = (re.search(r'font-style:\s*(\w+)', face) or [None, 'normal'])[1]
-                weight = (re.search(r'font-weight:\s*([\d ]+)', face) or [None, '400'])[1].strip()
-                span = re.search(r'unicode-range:\s*([^;]+);', face)
-                folder.mkdir(parents=True, exist_ok=True)
-                name = f'{key}-{style}-{subset}.woff2'
-                (folder / name).write_bytes(http_get(url.group(1)))
-                css_parts.append(f'@font-face {{ font-family:"{family}"; font-style:{style}; font-weight:{weight}; font-display:swap; src:url(rich/{name}) format("woff2");'
-                                 + (f' unicode-range:{span.group(1).strip()};' if span else '') + ' }')
-                got += 1
-            if not got:
-                raise ValueError('no usable font files in the answer')
-        except Exception as exc:
-            _warn(f'font {family} could not be downloaded ({exc}); the text uses a similar system font instead')
-    if not css_parts:
-        return ''
-    (OUT / 'assets/fonts').mkdir(parents=True, exist_ok=True)
-    (OUT / 'assets/fonts/rich-fonts.css').write_text('\n'.join(css_parts) + '\n', encoding='utf-8')
-    return '<link rel="stylesheet" href="assets/fonts/rich-fonts.css">'
-
-
-def rich_fonts_link(rendered_html):
-    """Called with the page's HTML before the style rules of the marks are added to it."""
-    return build_rich_fonts(set(re.findall(r'class="rc rc-f-([a-z0-9]+)"', rendered_html)))
 
 
 def block_has_content(block):
@@ -1023,6 +961,7 @@ class PageContext:
     """What the block renderers need: the settings, whether the site is live, and the photo copies already made."""
     def __init__(self, site, ready):
         self.site, self.ready, self.cache = site, ready, {}
+        self.cta_href, self.cta_label = '', ''   # nav-v1: the button that closes a session section (set by build_home)
 
     def resolve(self, ref):
         """A photograph is a numbered place ("2" to "7") or a file of the library ("media/...").  Returns (path, place number)."""
@@ -1079,22 +1018,11 @@ def quote_inner(text):
     return rich_inline(main) + (f'<span class="q-by">{rich_inline(chr(10).join(by))}</span>' if by else '')
 
 
-def layout_attrs(block):
-    """block-layout-v1: ширина, положение и выравнивание, выбранные для блока «Текст» или «Цитата», как атрибуты data-* (правила в templates/index.html). Без выбора ничего не пишется."""
-    out = ''
-    if block['type'] in ('text', 'quote'):
-        for key, attr, options in BLOCK_LAYOUT_ATTRS:
-            value = block.get(key, 'auto')
-            if value not in ('', 'auto') and value in [o[0] for o in options]:
-                out += f' {attr}="{value}"'
-    return out
-
-
 def render_block(block, label, ctx, in_rail):
     """HTML of one block, or '' when it is empty or has nothing to show. `label` is its number, like 4.2 (the same as in the dashboard)."""
     if not block or not block_has_content(block):
         return ''
-    kind, number = block['type'], f'data-blk="{label}"' + layout_attrs(block)
+    kind, number = block['type'], f'data-blk="{label}"'
     if kind == 'text':
         heading = f'<h3>{rich_inline(block["heading"].strip())}</h3>' if block['heading'].strip() else ''
         note = f'<p class="b-note">{rich_inline(block["note"].strip())}</p>' if block['note'].strip() else ''
@@ -1106,27 +1034,22 @@ def render_block(block, label, ctx, in_rail):
         if look == 'finale':
             return (f'<div class="b b-finale finale" {number}><span class="finale-line" aria-hidden="true"></span>{COMPASS_GLYPH}'
                     f'{heading}{para_html(block["body"])}</div>')
-        if look == 'hand':
-            return (f'<div class="b b-hand finale finale-hand" {number}><span class="finale-line" aria-hidden="true"></span>'
-                    f'<p class="finale-note">{rich_inline(strip_directives(block["body"]).strip())}</p></div>')
         classes = 'b b-text' + (' has-h' if heading else '') + (' b-dropcap' if look == 'dropcap' else '')
         return f'<div class="{classes}" {number} data-fade>{heading}{para_html(block["body"])}{note}</div>'
     if kind == 'quote':
         text = block['text'].strip()
-        small = block['size'] == 'small' or (block['size'] == 'auto' and len(rich_plain(split_signature(text)[0])) > 70)
-        return f'<blockquote class="b b-quote pull{" pull-long" if small else ""}" {number}>{quote_inner(text)}</blockquote>'
+        return f'<blockquote class="b b-quote pull" {number}>{quote_inner(text)}</blockquote>'
     if kind == 'aside':
         text = block['text'].strip()
-        face = f' data-face="{block["face"]}"' if block['face'] not in ('', 'book') else ''
         if block['look'] == 'closing':
-            return f'<div class="b b-aside aside-closing" {number}{face}><p class="statement">{quote_inner(text)}</p></div>'
+            return f'<div class="b b-aside aside-closing" {number}><p class="statement">{quote_inner(text)}</p></div>'
         if block['look'] == 'quiet':
-            return f'<div class="b b-aside aside-quiet" {number}{face}><p class="statement">{quote_inner(text)}</p></div>'
-        if block['look'] == 'hand':
-            return f'<div class="b b-aside aside-hand" {number}><blockquote class="quote-text">{quote_inner(text)}</blockquote></div>'
+            return f'<div class="b b-aside aside-quiet" {number}><p class="statement">{quote_inner(text)}</p></div>'
         figure = ctx.photo(block['photo'], '', '(max-width:900px) 100vw, 600px', bg=True) if block['photo'] else ''
         tint = f' data-tint="{block["tint"]}"' if block['tint'] not in ('', 'auto') and not figure else ''
-        return f'<div class="b b-aside quote-panel" {number}{face}{tint}>{figure}<blockquote class="quote-text">{quote_inner(text)}</blockquote></div>'
+        # a plate with a photograph: where the words stand (top, middle, bottom) and their colour (light or dark), both chosen in the dashboard
+        on_photo = (f' data-at="{block["pos"]}"' if block['pos'] in ('top', 'middle') else '') + (' data-ink="dark"' if block['ink'] == 'dark' else '') if figure else ''
+        return f'<div class="b b-aside quote-panel" {number}{tint}{on_photo}>{figure}<blockquote class="quote-text">{quote_inner(text)}</blockquote></div>'
     if kind == 'photos':
         comp = block['comp'] if block['comp'] in FRAMES else 'auto'
         refs = [(block[f's{n}'], block[f'f{n}'], n - 1) for n in (1, 2, 3) if block[f's{n}']]
@@ -1207,6 +1130,13 @@ def render_text_section(section, number, tone, ctx):
     flush()
     if rail_html and not grid_done:
         segments.insert(0, f'<div class="sec-grid"><div class="rail">{rail_html}</div></div>')
+    if section['id'] in CTA_SECTIONS and ctx.cta_href and ctx.cta_label.strip():
+        # nav-v1: after the description of a session, before the wide photographs that only lead into the next section
+        cta = (f'<div class="sec-cta" data-cta="{section["id"]}"><a class="button button-primary" href="{esc(ctx.cta_href)}">{esc(ctx.cta_label.strip())}</a></div>')
+        at = len(segments)
+        while at > 0 and 'class="b b-band' in segments[at - 1]:
+            at -= 1
+        segments.insert(at, cta)
     title = section['title'].strip()
     head = ''
     if title:
@@ -1250,6 +1180,24 @@ def place_sections(template, sections, ctx):
             html_part = html_part.replace(f'id="{section["type"]}"', f'id="{section["type"]}" data-sec="{number}"', 1)
             parts.append('    ' + html_part.lstrip())
     return replace_required(template, '<!--@@SECTIONS@@-->', '\n\n'.join(parts), 'sections marker'), tone
+
+
+def nav_html(page, copy, site):
+    """Quick navigation at the top of the first screen (nav-v1): the name, Sessions with its three sections, My Story, Write to Me.
+    An item whose section is not on the page (deleted, empty, form switched off) is left out; no sections, no navigation."""
+    present = set(re.findall(r'<section\b[^>]*\bid="([a-z0-9-]+)"', page))
+    label = lambda key: esc(copy.get(key, NAV_DEFAULTS.get(key, '')))
+    sessions = [(sid, key) for sid, key in NAV_SESSIONS if sid in present]
+    links = [(sid, key) for sid, key in NAV_LINKS if sid in present]
+    items = ''
+    if sessions:
+        items += ('<li class="has-sub"><button class="nav-link nav-sub-btn" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="nav-sub">'
+                  f'{label("nav.sessions")}</button><ul class="nav-sub" id="nav-sub">'
+                  + ''.join(f'<li><a href="#{sid}">{label(key)}</a></li>' for sid, key in sessions) + '</ul></li>')
+    items += ''.join(f'<li><a class="nav-link" href="#{sid}">{label(key)}</a></li>' for sid, key in links)
+    menu = (f'<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">{label("nav.menu")}</button>'
+            f'<nav class="site-nav" id="site-nav" aria-label="Main"><ul>{items}</ul></nav>') if items else ''
+    return f'<header class="hero-nav"><a class="nav-brand" href="#top">{esc(brand_short(site))}</a>{menu}</header>'
 
 
 def load_qa():
@@ -1308,16 +1256,14 @@ def hero_photo_style(site):
 
 
 def hero_settings(template, site):
-    """Font, size and phone layout of the first screen: written as data attributes, and only when they differ from the default."""
-    attrs = ''
-    for key, choices, default, name in (('hero_font', HERO_FONTS, 'serif', 'font'), ('hero_size', HERO_SIZES, 'normal', 'size'), ('hero_phone', PHONE_HEROES, 'side', 'phone')):
-        value = str(site.get(key) or default)
-        if value not in dict(choices):
-            value = default
-        if value != default:
-            attrs += f' data-{name}="{value}"'
-    if not attrs:
+    """The phone layout of the first screen: written as a data attribute, and only when it differs from the default.
+    (Font and size of the quotation are no longer chosen: typography-v1 sets them for the whole site.)"""
+    value = str(site.get('hero_phone') or 'side')
+    if value not in dict(PHONE_HEROES):
+        value = 'side'
+    if value == 'side':
         return template
+    attrs = f' data-phone="{value}"'
     return replace_required(template, '<section class="band band-deep hero" id="hero">', f'<section class="band band-deep hero" id="hero"{attrs}>', 'hero section')
 
 
@@ -1329,12 +1275,15 @@ def build_home(site, posts, public_url, ready):
     template = replace_required(template, '<!--@@QA@@-->', qa_html(load_qa()), 'questions marker')
     sections = load_sections()
     context = PageContext(site, ready)
+    email = owner_email(site)
+    context.cta_href = '#contact' if flag_on(site, 'contact_form_enabled') else (f'mailto:{email}{FREE_SUBJECT_QUERY}' if email else '')
+    context.cta_label = copy.get('nav.cta', '')
     template, last_tone = place_sections(template, sections, context)
+    template = replace_required(template, '<!--@@NAV@@-->', nav_html(template, copy, site), 'navigation marker')
     notes_tone = NOTES_TONE[last_tone]
     template = replace_required(template, '<!--@@NOTES@@-->', notes_section(posts, notes_tone), 'notes marker')
-    rich_link = rich_fonts_link(template)   # richtext-v1: fonts used in the texts are stored on the site; then the styles of the marks are added
     template = replace_required(template, '/*@@RICH-CSS@@*/', rich_css(RICH_SITE_SCOPE) + rich_vars(':root', '.band-deep, .band-teal'), 'rich text styles')
-    template = replace_required(template, '<!--@@FONTS@@-->', HOME_FONT_LINKS + rich_link, 'fonts marker')
+    template = replace_required(template, '<!--@@FONTS@@-->', FONT_LINKS, 'fonts marker')
     template = replace_required(template, '<span id="year">2026</span>', f'<span id="year">{dt.date.today().year}</span>', 'year marker')
     # the footer fades from the tone of the last band (the notes band when there are articles)
     template = replace_required(template, 'site-footer after-teal', f'site-footer after-{notes_tone if posts else last_tone}', 'footer tone')
@@ -1396,10 +1345,12 @@ def build_home(site, posts, public_url, ready):
     doc_title = copy['meta.fullTitle']
     template = re.sub(r'<title>.*?</title>', lambda m: f'<title>{esc(doc_title)}</title>', template, count=1)
     template = re.sub(r'(<meta name="description" content=")[^"]*', lambda m: m.group(1) + esc(copy['meta.description']), template, count=1)
-    template = re.sub(r'(<meta property="og:title" content=")[^"]*', lambda m: m.group(1) + esc(doc_title), template, count=1)
-    template = re.sub(r'(<meta property="og:description" content=")[^"]*', lambda m: m.group(1) + esc(copy['meta.description']), template, count=1)
+    template = re.sub(r'(<meta property="og:title" content=")[^"]*', lambda m: m.group(1) + esc(copy['meta.ogTitle']), template, count=1)
+    template = re.sub(r'(<meta property="og:description" content=")[^"]*', lambda m: m.group(1) + esc(copy['meta.ogDescription']), template, count=1)
+    keywords = ', '.join(p.strip() for p in re.split(r'[,;\n]', copy.get('meta.keywords', '')) if p.strip())   # seo-v1
+    template = re.sub(r'[ \t]*<meta name="keywords" content="[^"]*">\n?', lambda m: f'  <meta name="keywords" content="{esc(keywords)}">\n' if keywords else '', template, count=1)
     if public_url:
-        cover = make_og_cover(site)
+        cover = make_og_cover(site, copy.get('meta.og_image', '').strip() if photo_ref_ok(copy.get('meta.og_image', '').strip()) else '')
         template = replace_required(template, '</head>', seo_head(site, public_url, copy, cover) + '</head>', 'head')
     (OUT / 'index.html').write_text(template, encoding='utf-8')
     css = re.search(r'<style>(.*?)</style>', template, re.S).group(1)
@@ -1422,7 +1373,7 @@ def site_chrome():
     return {'brand_html': BRAND_MARK_SVG, 'favicon_html': icon.group(0) if icon else ''}
 
 
-def article_shell(*, title, description, lang, css_prefix, body, public_url, ready, author, brand, image='', date='', kind='article', brand_html='S', favicon_html=''):
+def article_shell(*, title, description, lang, css_prefix, body, public_url, ready, author, brand, image='', date='', kind='article', brand_html='S', favicon_html='', keywords=''):
     canonical = (public_url + css_prefix + '/') if public_url else ''
     canonical_html = f'<link rel="canonical" href="{esc(canonical)}">' if canonical else ''
     desc = esc(description)
@@ -1445,7 +1396,7 @@ def article_shell(*, title, description, lang, css_prefix, body, public_url, rea
     return f'''<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#06121e"><base href="{route}">{favicon_html}{FONT_LINKS}<meta name="robots" content="{ROBOTS_INDEX if ready else 'noindex,nofollow'}">
-<meta name="description" content="{desc}"><meta property="og:type" content="{'article' if kind == 'article' else 'website'}"><meta property="og:title" content="{esc(title)}">
+<meta name="description" content="{desc}">{f'<meta name="keywords" content="{esc(keywords)}">' if keywords else ''}<meta property="og:type" content="{'article' if kind == 'article' else 'website'}"><meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{desc}"><title>{esc(title)} — {name}</title>
 <link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/articles.css">
 {canonical_html}{json_ld}<script>(function(){{try{{var t=localStorage.getItem('sport-site-theme');document.documentElement.dataset.theme=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}}catch(e){{}}}})()</script></head>
@@ -1463,18 +1414,18 @@ def article_shell(*, title, description, lang, css_prefix, body, public_url, rea
 ARTICLES_CSS = '''
 .brand { min-width:0; }
 .brand-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-.article-nav { display:flex; align-items:center; gap:22px; flex:none; margin-left:auto; white-space:nowrap; font-weight:650; color:var(--header-muted); font-size:.91rem; }
+.article-nav { display:flex; align-items:center; gap:22px; flex:none; margin-left:auto; white-space:nowrap; font:500 var(--fs-nav)/1.2 var(--font-body); color:var(--header-muted); }
 .article-layout { min-height:65vh; padding:clamp(72px,9vw,128px) 0 clamp(56px,8vw,100px); }
 .article-wrap { max-width:760px; }
-.article-wrap h1 { font:500 clamp(2.5rem,6vw,4.3rem)/1.08 var(--serif); letter-spacing:-.035em; margin:10px 0 23px; text-wrap:balance; }
-.article-intro { font-size:clamp(1.12rem,2.4vw,1.38rem); line-height:1.6; color:var(--text-muted); margin:0 0 48px; text-wrap:pretty; }
-.post-meta { color:var(--mint-strong); letter-spacing:.04em; font-size:.84rem; font-weight:700; }
+.article-wrap h1 { font:500 var(--fs-h1)/var(--lh-h1) var(--font-heading); margin:10px 0 var(--gap-h1); text-wrap:balance; }
+.article-intro { font:var(--type-lead); color:var(--text-muted); margin:0 0 48px; text-wrap:pretty; }
+.post-meta { color:var(--mint-strong); font:600 var(--fs-caption)/1.4 var(--font-body); }
 .post-hero-image { max-height:490px; margin-bottom:52px; box-shadow:var(--shadow-strong); }
-.article-body { overflow-wrap:anywhere; font-size:1.14rem; line-height:1.9; }
+.article-body { overflow-wrap:anywhere; font:var(--type-body); }
 .article-body > * { max-width:100%; }
-.article-body p { margin:0 0 1.4em; }
-.article-body h2 { font:500 1.9rem/1.25 var(--serif); letter-spacing:-.015em; margin:38px 0 14px; }
-.article-body h3 { font:500 1.5rem/1.25 var(--serif); letter-spacing:-.015em; margin:34px 0 12px; }
+.article-body p { margin:0 0 var(--gap-p); }
+.article-body h2 { font:500 var(--fs-h2)/var(--lh-h2) var(--font-heading); margin:38px 0 var(--gap-h2); }
+.article-body h3 { font:500 var(--fs-h3)/var(--lh-h3) var(--font-body); margin:34px 0 12px; }
 .article-body a { color:var(--blue-deep); text-decoration:underline; text-underline-offset:3px; }
 .article-body img { height:auto; margin:25px 0; }
 .article-body blockquote { margin:28px 0; padding:20px 28px; border-left:3px solid var(--mint-strong); color:var(--text-muted); background:var(--glass); }
@@ -1506,6 +1457,7 @@ ARTICLES_CSS = '''
 
 def build_articles(site, posts, public_url, ready):
     chrome = site_chrome()
+    seo = collect_values(site)['en']   # seo-v1: title, description and keywords of the notes page come from the dashboard (tab SEO)
     (OUT / 'assets/articles.css').write_text(ARTICLES_CSS, encoding='utf-8')
     for post in posts:
         body = render_markdown(post['body'])
@@ -1519,7 +1471,8 @@ def build_articles(site, posts, public_url, ready):
         body = '<div class="archive-grid">' + ''.join(card(p) for p in current) + '</div>' if current else f'<p>{esc(EMPTY_LABEL[lang])}</p>'
         path = OUT / lang / 'articles/index.html'
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(article_shell(**chrome, title=BLOG_LABEL[lang], description=BLOG_LABEL[lang], lang=lang,
+        path.write_text(article_shell(**chrome, title=seo.get('meta_notes.title', '').strip() or BLOG_LABEL[lang], description=seo.get('meta_notes.description', '').strip() or BLOG_LABEL[lang],
+                                      keywords=', '.join(p.strip() for p in re.split(r'[,;\n]', seo.get('meta_notes.keywords', '')) if p.strip()), lang=lang,
                                       css_prefix=f'{lang}/articles', body=body, public_url=public_url, ready=ready,
                                       author=site.get('name_' + lang, '') or '', brand=brand_name(site), kind='archive'), encoding='utf-8')
 

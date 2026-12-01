@@ -153,30 +153,6 @@ content:
         label: 'Рядом с текстом'
       - value: top
         label: 'Сверху на всю ширину'
-  - name: hero_font
-    label: 'Главный экран: шрифт цитаты'
-    type: select
-    options:
-      values:
-      - value: serif
-        label: 'Книжный'
-      - value: sans
-        label: 'Без засечек'
-      - value: bold
-        label: 'Жирный'
-      - value: caps
-        label: 'Заглавными'
-  - name: hero_size
-    label: 'Главный экран: размер цитаты'
-    type: select
-    options:
-      values:
-      - value: small
-        label: 'Помельче'
-      - value: normal
-        label: 'Как сейчас'
-      - value: large
-        label: 'Крупнее'
   - name: quote_photo
     label: Фото 2 · место выбирается в блоке «Фото» раздела страницы (лучше править в /admin/)
     type: image
@@ -300,7 +276,7 @@ content:
         label: Мелкая приписка под текстом (необязательно)
         type: text
       - name: look
-        label: Оформление (у Фразы quiet — тихая, hand — рукописью, panel — на плашке)
+        label: Оформление (у Фразы quiet — тихая, closing — заключительная, panel — на плашке)
         type: select
         options:
           values:
@@ -318,78 +294,9 @@ content:
             label: Обычный текст, первая буква крупно
           - value: finale
             label: Итоговая фраза по центру
-          - value: hand
-            label: Рукописная фраза без плашки
       - name: text
         label: Цитата
         type: text
-      - name: size
-        label: Размер
-        type: select
-        options:
-          values:
-          - value: auto
-            label: Автоматически (длинные фразы мельче)
-          - value: large
-            label: Крупно
-          - value: small
-            label: Помельче
-      - name: style
-        label: Стиль абзацев (у Текста и Цитаты; «Стиль 1» это основной текст сайта)
-        type: select
-        options:
-          values:
-          - value: auto
-            label: По умолчанию (как задано разделом)
-          - value: '1'
-            label: 'Стиль 1: основной текст (как в большей части сайта)'
-          - value: '2'
-            label: 'Стиль 2: книжный (с засечками, крупнее и ярче)'
-          - value: '3'
-            label: 'Стиль 3: акцентная цитата (с засечками, цветная)'
-          - value: '4'
-            label: 'Стиль 4: тихая заметка (мелкий, приглушённый)'
-      - name: width
-        label: Ширина блока (у Текста и Цитаты; на телефоне всегда во всю ширину)
-        type: select
-        options:
-          values:
-          - value: auto
-            label: По умолчанию (как у раздела)
-          - value: narrow
-            label: 'Узкая: около трети экрана'
-          - value: medium
-            label: 'Средняя: около 40% экрана'
-          - value: wide
-            label: 'Широкая: около половины экрана'
-          - value: full
-            label: На всю колонку раздела
-      - name: position
-        label: Где стоит блок в колонке раздела (заметно, когда блок уже колонки)
-        type: select
-        options:
-          values:
-          - value: auto
-            label: По умолчанию
-          - value: left
-            label: У левого края колонки
-          - value: center
-            label: По центру колонки
-          - value: right
-            label: У правого края колонки
-      - name: align
-        label: Выравнивание текста (у Текста и Цитаты)
-        type: select
-        options:
-          values:
-          - value: auto
-            label: По умолчанию
-          - value: left
-            label: По левому краю
-          - value: center
-            label: По центру
-          - value: right
-            label: По правому краю
       - name: photo
         label: Фото за фразой (необязательно) (номер 2–7 или файл media/…; удобнее выбирать в панели)
         type: string
@@ -515,19 +422,26 @@ content:
             label: 'Светлая, песочная'
           - value: mist
             label: 'Светлая, голубая'
-      - name: face
-        label: 'Шрифт фразы'
+      - name: pos
+        label: 'Где стоит текст на плашке с фото'
         type: select
         options:
           values:
-          - value: book
-            label: 'Книжный'
-          - value: bold
-            label: 'Жирный'
-          - value: caps
-            label: 'Заглавными'
-          - value: sans
-            label: 'Без засечек'
+          - value: bottom
+            label: 'Внизу'
+          - value: middle
+            label: 'По центру'
+          - value: top
+            label: 'Вверху'
+      - name: ink
+        label: 'Цвет текста на плашке с фото'
+        type: select
+        options:
+          values:
+          - value: light
+            label: 'Светлый'
+          - value: dark
+            label: 'Тёмный'
       - name: crop
         label: Кадрирование широкого фото (x,y,масштаб; задаётся в панели)
         type: string
@@ -607,6 +521,18 @@ content:
     - name: description
       label: Описание для поисковиков и соцсетей
       type: text
+    - name: keywords
+      label: Ключевые слова и поисковые фразы (через запятую)
+      type: text
+    - name: og_title
+      label: Заголовок превью ссылки в соцсетях и мессенджерах (пусто = как название страницы)
+      type: string
+    - name: og_description
+      label: Описание превью ссылки (пусто = как описание для поисковиков)
+      type: text
+    - name: og_image
+      label: Картинка превью ссылки (файл media/… из библиотеки; удобнее выбирать в панели, вкладка SEO)
+      type: string
   - name: hero
     label: 'Главный экран: цитата на главном фото (всегда первый)'
     type: object
@@ -684,6 +610,47 @@ content:
     - name: lead
       label: Текст под заголовком
       type: text
+  - name: meta_notes
+    label: SEO страницы «Заметки» (список статей)
+    type: object
+    fields:
+    - name: title
+      label: Заголовок страницы заметок
+      type: string
+    - name: description
+      label: Описание страницы заметок
+      type: text
+    - name: keywords
+      label: Ключевые слова и фразы страницы заметок (через запятую)
+      type: text
+  - name: nav
+    label: Меню сверху и кнопки после сессий
+    type: object
+    fields:
+    - name: sessions
+      label: 'Меню: «Sessions»'
+      type: string
+    - name: intro
+      label: 'Меню, под Sessions: первый пункт (раздел «Intuition is for everyone…»)'
+      type: string
+    - name: intuition
+      label: 'Меню, под Sessions: второй пункт (раздел «Intuition sessions»)'
+      type: string
+    - name: reflection
+      label: 'Меню, под Sessions: третий пункт (раздел «Reflection sessions»)'
+      type: string
+    - name: story
+      label: 'Меню: «My Story»'
+      type: string
+    - name: write
+      label: 'Меню: «Write to Me»'
+      type: string
+    - name: menu
+      label: 'Кнопка меню на телефоне'
+      type: string
+    - name: cta
+      label: 'Кнопка после каждой из двух сессий (ведёт к форме)'
+      type: string
   - name: footer
     label: Подвал
     type: object

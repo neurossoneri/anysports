@@ -18,8 +18,7 @@
   --green:#146c2e;--green-c:#c4eed0;--green-t:#e6f4ea;--on-green:#072711;
   --sun:#fbbc04;--sun-c:#ffe083;--on-sun:#3d2b00;--warn-t:#fef7e0;
   --bad:#b3261e;--bad-t:#fce8e6;--bad-c:#f9dedc;--on-bad:#410e0b;
-  --hand:"Caveat","Segoe Script",cursive;
-  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --sans:var(--font-body);--serif:var(--font-heading);   /* typography-v1: те же два шрифта и размеры, что на сайте (fonts/fonts.css); сам интерфейс панели набран системным шрифтом (--ui) */
   --ui:"Google Sans Text","Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
   --gut:clamp(14px,3vw,24px);--lift:0 1px 3px rgba(60,64,67,.3),0 4px 8px 3px rgba(60,64,67,.15);color-scheme:light}
 *{box-sizing:border-box}
@@ -55,6 +54,7 @@ code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:.9em}
 .tabs button[aria-selected=true]{background:var(--blue-c);color:var(--on-blue)}
 .tabs [data-tab=photos]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%3E%3Cpath%20fill=%27%23000%27%20d=%27M21%2019V5c0-1.1-.9-2-2-2H5c-1.1%200-2%20.9-2%202v14c0%201.1.9%202%202%202h14c1.1%200%202-.9%202-2zM8.5%2013.5l2.5%203.01L14.5%2012l4.5%206H5l3.5-4.5z%27/%3E%3C/svg%3E")}
 .tabs [data-tab=texts]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%3E%3Cpath%20fill=%27%23000%27%20d=%27M14%202H6c-1.1%200-1.99.9-1.99%202L4%2020c0%201.1.89%202%201.99%202H18c1.1%200%202-.9%202-2V8l-6-6zm2%2016H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5%209H13z%27/%3E%3C/svg%3E")}
+.tabs [data-tab=seo]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%3E%3Ccircle%20cx=%2710.5%27%20cy=%2710.5%27%20r=%276%27%20fill=%27none%27%20stroke=%27%23000%27%20stroke-width=%272.4%27/%3E%3Cpath%20d=%27M15.2%2015.2L21%2021%27%20stroke=%27%23000%27%20stroke-width=%272.6%27%20stroke-linecap=%27round%27/%3E%3C/svg%3E")}
 .tabs [data-tab=privacy]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%3E%3Cpath%20fill=%27%23000%27%20d=%27M12%201L3%205v6c0%205.55%203.84%2010.74%209%2012%205.16-1.26%209-6.45%209-12V5l-9-4z%27/%3E%3C/svg%3E")}
 .tabs [data-tab=requests]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%3E%3Cpath%20fill=%27%23000%27%20d=%27M19%203H4.99c-1.11%200-1.98.89-1.98%202L3%2019c0%201.1.88%202%201.99%202H19c1.1%200%202-.9%202-2V5c0-1.11-.9-2-2-2zm0%2012h-4c0%201.66-1.35%203-3%203s-3-1.34-3-3H4.99V5H19v10z%27/%3E%3C/svg%3E")}
 .tabs [data-tab=settings]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%3E%3Cpath%20fill=%27%23000%27%20d=%27M19.14%2012.94c.04-.3.06-.61.06-.94%200-.32-.02-.64-.07-.94l2.03-1.58a.49.49%200%2000.12-.61l-1.92-3.32a.488.488%200%2000-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484%200%2000-.48-.41h-3.84c-.24%200-.43.17-.47.41l-.36%202.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47%200-.59.22L2.74%208.87c-.12.21-.08.47.12.61l2.03%201.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03%201.58a.49.49%200%2000-.12.61l1.92%203.32c.12.22.37.29.59.22l2.39-.96c.5.38%201.03.7%201.62.94l.36%202.54c.05.24.24.41.48.41h3.84c.24%200%20.44-.17.47-.41l.36-2.54c.59-.24%201.13-.56%201.62-.94l2.39.96c.22.08.47%200%20.59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12%2015.6c-1.98%200-3.6-1.62-3.6-3.6s1.62-3.6%203.6-3.6%203.6%201.62%203.6%203.6-1.62%203.6-3.6%203.6z%27/%3E%3C/svg%3E")}
@@ -124,13 +124,6 @@ input[type=search]:focus{background-color:#fff;border-color:transparent;box-shad
 .dot{background:var(--sun-c);color:var(--on-sun);font-size:.75rem;padding:0 10px;font-weight:700;border-radius:10px;line-height:20px}
 
 /* ---- фотографии ---- */
-.photo-list{display:grid;gap:10px;margin-top:14px}
-.photo-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
-.photo-row.drop{border-color:var(--blue);background:var(--blue-t)}
-.thumb{width:72px;height:90px;border-radius:12px;background:var(--soft);overflow:hidden;display:grid;place-items:center;color:var(--muted);font-size:.78rem}
-.thumb img{width:100%;height:100%;object-fit:cover}
-.photo-row h3{margin:0;font:500 1rem var(--ui);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.photo-row p{margin:2px 0 0;color:var(--muted);font-size:.875rem}
 .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .box>.acts{justify-content:flex-start;margin-top:12px}
 .lrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
@@ -166,6 +159,16 @@ details.more[open]>summary::after{transform:rotate(180deg)}
 details.sec>summary::before{transform:rotate(-90deg)}details.sec[open]>summary::before{transform:none}
 details.sec>summary .go{margin-left:auto;font-weight:400;font-size:.8125rem}
 details.more .inner{padding:0 20px 20px}
+.blk details.adv{margin:10px 0 0}.blk details.adv>summary{cursor:pointer;width:max-content;max-width:100%;padding:4px 0;color:var(--muted);font-size:.875rem}.blk details.adv>summary:hover{color:var(--ink)}.blk details.adv[open]>summary{margin-bottom:4px}
+.seo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;align-items:start}
+.seo-prev{position:sticky;top:12px;display:grid;gap:14px}
+.snip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}.snip small{display:block;color:var(--muted);font-size:.75rem;margin-bottom:6px}
+.snip .u{color:#1e6b3a;font-size:.8125rem;overflow-wrap:anywhere}.snip .t{color:#1a0dab;font-size:1.125rem;line-height:1.3;margin:2px 0 4px;overflow-wrap:anywhere}.snip .d{color:#4d5156;font-size:.875rem;line-height:1.5}
+.scard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.scard .im{aspect-ratio:1.91/1;background:var(--soft) center/cover no-repeat;display:grid;place-items:center;color:var(--muted);font-size:.8125rem}
+.scard .tx{padding:10px 14px 12px}.scard .dm{color:var(--muted);font-size:.75rem;text-transform:uppercase}.scard .tt{font-weight:600;line-height:1.3;margin:2px 0}.scard .ds{color:var(--muted);font-size:.875rem;line-height:1.4}
+.cnt{margin-left:8px;font-weight:400;font-size:.8125rem;color:var(--muted)}.cnt.over{color:#b3261e;font-weight:500}
+@media(max-width:900px){.seo-grid{grid-template-columns:1fr}.seo-prev{position:static}}
+.tag{flex:none;padding:2px 8px;border-radius:8px;background:var(--blue-t);color:var(--on-blue);font-size:.75rem;font-weight:500}
 
 /* ---- страница: разделы и блоки ---- */
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
@@ -261,19 +264,20 @@ main.login{width:min(640px,calc(100% - 2 * var(--gut)));margin:16px auto 0;paddi
 .rt-sw{width:32px;height:32px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
 .rt-sw:hover{box-shadow:0 0 0 2px var(--blue)}
 .rt-reset{grid-column:1/-1;font-size:.875rem;text-align:center;border:1px solid var(--line)}
-.rt-surface{border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-height:76px;outline:0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--rt-bg);color:var(--rt-text);--rt-bg:#efe7d4;--rt-text:#10243a;--rt-muted:#3d5870;font:400 1.05rem/1.8 var(--sans);caret-color:var(--blue)}
+.rt-surface{border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-height:76px;outline:0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--rt-bg);color:var(--rt-text);--rt-bg:#efe7d4;--rt-text:#10243a;--rt-muted:#3d5870;font:400 var(--fs-body)/var(--lh-body) var(--font-body);caret-color:var(--blue)}
 .rt:focus-within .rt-surface{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 .rt-surface.dark{--rt-bg:#08192a;--rt-text:#e8f0f7;--rt-muted:#a6bccf}
 .rt-surface p{margin:0}.rt-surface p+p{margin-top:.8em}
-.rt-surface[data-kind=heading]{font:500 1.6rem/1.3 var(--serif);min-height:56px}
-.rt-surface[data-kind=quote]{font:400 1.5rem/1.4 var(--serif);color:var(--rc-blue)}
-.rt-surface[data-kind=aside]{font:500 1.55rem/1.35 var(--serif)}
-.rt-surface[data-kind=note]{font:400 .92rem/1.7 var(--sans);color:var(--rt-muted);min-height:56px}
-.rt-surface[data-kind=small]{font:400 .98rem/1.7 var(--sans);color:var(--rt-muted);min-height:56px}
+.rt-surface[data-kind=heading]{font:500 var(--fs-h3)/var(--lh-h3) var(--font-body);min-height:56px;max-width:var(--measure)}
+.rt-surface[data-kind=body]{font:400 var(--fs-body)/var(--lh-body) var(--font-body);max-width:var(--measure)}
+.rt-surface[data-kind=body] p+p{margin-top:var(--gap-p)}
+.rt-surface[data-kind=quote]{font:italic 400 var(--fs-quote)/var(--lh-quote) var(--font-heading);color:var(--rc-accent);max-width:var(--measure)}
+.rt-surface[data-kind=aside]{font:italic 400 var(--fs-quote)/var(--lh-quote) var(--font-heading);max-width:var(--measure)}
+.rt-surface[data-kind=note]{font:400 var(--fs-small)/1.65 var(--font-body);color:var(--rt-muted);min-height:56px;max-width:var(--measure)}
+.rt-surface[data-kind=small]{font:400 var(--fs-small)/1.65 var(--font-body);color:var(--rt-muted);min-height:56px;max-width:var(--measure)}
 
 @media (max-width:620px){
   .phead .go{display:none}.pbody{padding:4px 14px 16px}.brand small{display:none}
-  .photo-row{grid-template-columns:56px minmax(0,1fr)}.thumb{width:56px;height:70px}.photo-row .acts{grid-column:1/-1;justify-content:flex-start}
   .box{padding:16px}
   .filters input[type=search],.bar2 input[type=search]{flex:1 1 100%}
   .rt-btn{min-width:36px;height:36px}.rt-menu{position:fixed;left:12px!important;right:12px;top:auto;bottom:12px;max-height:50vh}.rt-swatches{width:auto;grid-template-columns:repeat(6,1fr)}
@@ -283,7 +287,7 @@ main.login{width:min(640px,calc(100% - 2 * var(--gut)));margin:16px auto 0;paddi
 @media (max-width:520px){
   .top{position:static}
   .top a.lnk{display:none}.grow{order:1}.top button.lnk{order:2}.chip{order:3}
-  .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:auto;max-width:none;margin:2px var(--gut) 10px;border-radius:24px;overflow:visible;gap:0}
+  .tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:auto;max-width:none;margin:2px var(--gut) 10px;border-radius:24px;overflow:visible;gap:0}
   .tabs button{flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:6px 0 5px;border-radius:20px;font-size:.6875rem}
   .tabs .n{position:absolute;top:2px;right:50%;margin-right:-24px;min-width:16px;padding:0 4px;font-size:.6875rem;line-height:16px;border-radius:8px}
 }
@@ -310,6 +314,7 @@ S.lib = { items: null, loading: false, error: '' }; S.deleted = new Set();
 S.notify = newNotify();
 const enc = p => p.split('/').map(encodeURIComponent).join('/');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const SEO_GROUPS = ['meta', 'meta_notes'];   // seo-v1: edited on the tab SEO, stored in content/home_en.json like the other texts
 const getv = (obj, group, name) => ((obj && obj[group] && obj[group][name]) || '');
 function setv(obj, group, name, value) { if (!obj[group]) obj[group] = {}; obj[group][name] = value; }
 
@@ -389,9 +394,9 @@ const readyChanged = () => !!S.site.publish_ready !== !!S.orig.site.publish_read
 
 /** Everything that differs from what is saved on GitHub, grouped for the UI and the commit message. */
 function changes() {
-  const out = { text: {}, textCount: 0, pageCount: pageChangeCount(), contacts: [], photos: [], ready: readyChanged(), qa: qaChanged() ? 1 : 0, hero: heroChanged() ? 1 : 0, privacy: privacyChanged() ? 1 : 0, notify: notifyFlagChanged() ? 1 : 0, controls: controlsChanged() ? 1 : 0 };
+  const out = { text: {}, textCount: 0, seoCount: 0, pageCount: pageChangeCount(), contacts: [], photos: [], ready: readyChanged(), qa: qaChanged() ? 1 : 0, hero: heroChanged() ? 1 : 0, privacy: privacyChanged() ? 1 : 0, notify: notifyFlagChanged() ? 1 : 0, controls: controlsChanged() ? 1 : 0 };
   for (const lang of S.schema.langs) for (const sec of S.schema.groups) for (const f of sec.fields) {
-    if (textChanged(lang, sec.name, f.name)) { out.text[lang] = (out.text[lang] || 0) + 1; out.textCount++; }
+    if (textChanged(lang, sec.name, f.name)) { out.text[lang] = (out.text[lang] || 0) + 1; out.textCount++; if (SEO_GROUPS.includes(sec.name)) out.seoCount++; }
   }
   for (const f of S.schema.contacts) if (contactChanged(f.name)) out.contacts.push(f.name);
   for (const p of S.schema.photos) if (photoChanged(p.field)) out.photos.push(p.num);
@@ -869,7 +874,7 @@ function libraryList() {
 }
 function pathUses(path) {
   const uses = [];
-  S.schema.photos.forEach(s => { if (S.site[s.field] === path) uses.push(s.num === 1 ? 'первый экран' : `место ${s.num}`); });
+  S.schema.photos.forEach(s => { if (s.num === 1 && S.site[s.field] === path) uses.push('первый экран'); });
   S.page.sections.forEach((sec, i) => (sec.blocks || []).forEach((b, j) => {
     const where = `блок ${i + 1}.${j + 1}`;
     if (b.type === 'photos' && [b.s1, b.s2, b.s3].some(r => r && refPath(r) === path)) uses.push(where);
@@ -920,14 +925,21 @@ function qaMoveItem(gi, ii, toGi, toIi) {
   return true;
 }
 /* ================= rich text (richtext-v1): a text with marks as a list of characters, no DOM here ================= */
-/* Marks inside a text: [b] [i] [size=lg] [color=blue] [font=lora] ... [/b]; at the start of a paragraph: [align=center] [indent=2].
+/* Marks inside a text: [b] [i] [color=accent] ... [/b]; at the start of a paragraph: [align=center|justify] [indent=2].
+   Old marks [size=..] and [font=..] (and old colours) are still understood: they are dropped when a text is opened and saved (typography-v1).
    The build (scripts/build.py) turns them into safe HTML; the names come from schema.json, so the site and the editor always agree. */
 const RT_TOKEN = /\\\[|\[(\/?)(b|i|size|color|font)(?:=([a-z0-9]+))?\]/g;
 const RT_DIR_HEAD = /^\s*((?:\[(?:align|indent)=[a-z0-9]+\])+)/;
-const RT_KEYS = { size: 's', color: 'k', font: 'f' };
-const rtSpec = () => (S.schema && S.schema.page && S.schema.page.rich) || { sizes: [], colors: [], fonts: [] };
-const rtKnown = (tag, v) => (tag === 'size' ? rtSpec().sizes : tag === 'color' ? rtSpec().colors : rtSpec().fonts).some(x => x[0] === v);
-const rtPlainStyle = () => ({ b: false, i: false, s: '', k: '', f: '' });
+const RT_KEYS = { color: 'k' };
+const rtSpec = () => (S.schema && S.schema.page && S.schema.page.rich) || { colors: [], aligns: [], legacy: {} };
+const rtKnown = (tag, v) => tag === 'color' && rtSpec().colors.some(x => x[0] === v);
+/** An old mark: undefined = not an old one, null = drop it, a name = the colour it became. */
+const rtLegacy = (tag, v) => {
+  const old = rtSpec().legacy || {};
+  if (tag === 'color' && old.colors && old.colors[v]) return old.colors[v];
+  return old.dropped && (old.dropped[tag] || []).includes(v) ? null : undefined;
+};
+const rtPlainStyle = () => ({ b: false, i: false, k: '' });
 /** The words of a text without its marks (previews, search). */
 function richPlain(text) {
   return String(text == null ? '' : text).replace(RT_TOKEN, m => (m === '\\[' ? '[' : '')).replace(/\[(?:align|indent)=[a-z0-9]+\]/g, '');
@@ -938,14 +950,14 @@ function rtParsePara(p, directives) {
     const h = RT_DIR_HEAD.exec(p);
     if (h) {
       for (const m of h[1].matchAll(/\[(align|indent)=([a-z0-9]+)\]/g)) {
-        if (m[1] === 'align' && (m[2] === 'center' || m[2] === 'right')) para.a = m[2];
+        if (m[1] === 'align' && ['center', 'right', 'justify'].includes(m[2])) para.a = m[2];
         if (m[1] === 'indent' && ['1', '2', '3'].includes(m[2])) para.n = m[2];
       }
       p = p.slice(h[0].length);
     }
   }
   const stack = [];
-  const styleOf = () => { const st = rtPlainStyle(); for (const t of stack) { if (t.tag === 'b') st.b = true; else if (t.tag === 'i') st.i = true; else st[RT_KEYS[t.tag]] = t.v; } return st; };
+  const styleOf = () => { const st = rtPlainStyle(); for (const t of stack) { if (t.skip) continue; if (t.tag === 'b') st.b = true; else if (t.tag === 'i') st.i = true; else st[RT_KEYS[t.tag]] = t.v; } return st; };
   let cur = rtPlainStyle(), pos = 0;
   const put = s => { for (let k = 0; k < s.length; k++) para.cs.push({ c: s[k], st: cur }); };
   for (const m of p.matchAll(RT_TOKEN)) {
@@ -960,7 +972,11 @@ function rtParsePara(p, directives) {
       stack.splice(k, 1); cur = styleOf();
     } else {
       const ok = tag === 'b' || tag === 'i' ? v === undefined : v !== undefined && rtKnown(tag, v);
-      if (!ok) { put(m[0]); continue; }
+      if (!ok) {
+        const old = v === undefined || tag === 'b' || tag === 'i' ? undefined : rtLegacy(tag, v);
+        if (old === undefined) { put(m[0]); continue; }
+        stack.push(old === null ? { tag, v, skip: true } : { tag: 'color', v: old }); cur = styleOf(); continue;   // an old mark: dropped, or turned into the accent colour
+      }
       stack.push({ tag, v }); cur = styleOf();
     }
   }
@@ -974,7 +990,7 @@ function markupToModel(text, mode) {
   if (!parts.length) parts = [''];
   return { mode: mode === 'full' ? 'full' : 'inline', paras: parts.map(p => rtParsePara(p, mode === 'full')) };
 }
-const rtWant = st => [st.f && { tag: 'font', v: st.f }, st.s && { tag: 'size', v: st.s }, st.k && { tag: 'color', v: st.k }, st.b && { tag: 'b' }, st.i && { tag: 'i' }].filter(Boolean);
+const rtWant = st => [st.k && { tag: 'color', v: st.k }, st.b && { tag: 'b' }, st.i && { tag: 'i' }].filter(Boolean);
 const rtSameMark = (x, y) => x.tag === y.tag && x.v === y.v;
 const rtBracket = s => s.replace(/\[(?=\/?(?:b|i|size|color|font|align|indent)\b)/g, '\\[');
 const rtOpenText = w => (w.tag === 'b' || w.tag === 'i' ? '[' + w.tag + ']' : '[' + w.tag + '=' + w.v + ']');
@@ -1046,7 +1062,7 @@ function rtParaRanges(model, s, e) {
   }
   return out;
 }
-/** op: {kind:'style', key:'b'|'i'|'s'|'k'|'f', value}  ({key:'b'|'i'} toggles) · {kind:'align', value} · {kind:'indent', delta} · {kind:'clear'} */
+/** op: {kind:'style', key:'b'|'i'|'k', value}  ({key:'b'|'i'} toggles) · {kind:'align', value} · {kind:'indent', delta} · {kind:'clear'} */
 function rtApply(model, s, e, op) {
   const ranges = rtParaRanges(model, s, e);
   const eachChar = fn => { for (const r of ranges) for (let k = r.from; k < r.to; k++) r.p.cs[k] = { c: r.p.cs[k].c, st: fn(r.p.cs[k].st) }; };
@@ -1077,7 +1093,7 @@ function rtStateOf(model, s, e) {
     const p = ranges[0].p; chars = [p.cs[local - 1] || p.cs[local]].filter(Boolean);
   }
   const same = key => (chars.length && chars.every(x => x.st[key] === chars[0].st[key]) ? chars[0].st[key] : chars.length ? null : (key === 'b' || key === 'i' ? false : ''));
-  return { b: same('b') === true, i: same('i') === true, s: same('s'), k: same('k'), f: same('f'),
+  return { b: same('b') === true, i: same('i') === true, k: same('k'),
            a: ranges.length && ranges.every(r => r.p.a === ranges[0].p.a) ? ranges[0].p.a || 'left' : null,
            n: ranges.length && ranges.every(r => r.p.n === ranges[0].p.n) ? ranges[0].p.n : null };
 }
@@ -1119,15 +1135,12 @@ const FRIENDLY = {
   form_endpoint: ['Адрес формы связи', 'Необязательно. Адрес из сервиса форм (например Formspree): он пересылает сообщения на почту. Если подключены «Заявки», этот адрес не нужен.'],
   inbox_endpoint: ['Адрес приёма заявок', 'Заполняется на вкладке «Заявки» при подключении. Вручную менять не нужно.'],
   public_url: ['Адрес сайта', 'Нужен только если у сайта собственный домен. Начинается с https://'],
-  hero_font: ['Главный экран: шрифт цитаты', 'Как выглядят две цитаты рядом с фото на первом экране.'],
-  hero_size: ['Главный экран: размер цитаты', ''],
   privacy_address: ['Адрес для страницы о конфиденциальности', 'Улица, индекс, город, страна. Можно оставить пустым: тогда покажутся имя и email.'],
 };
 const SETTING_GROUPS = [
   ['Название и имя', ['brand', 'name_en', 'role_en']],
   ['Контакты для посетителей', ['email', 'whatsapp', 'telegram']],
   ['Форма на сайте и заявки', ['form_endpoint', 'inbox_endpoint']],
-  ['Главный экран: вид цитаты', ['hero_font', 'hero_size']],
   ['Адреса', ['public_url', 'privacy_address']],
 ];
 
@@ -1172,7 +1185,7 @@ function paintTabs(known) {
   if (!tabsBar) return;
   const c = known || changes();
   const fresh = S.req.loaded ? requestCounts(S.req.items).new : 0;
-  const badge = { photos: [c.photos.length + c.library + c.hero, ''], texts: [c.textCount + c.pageCount + c.qa, ''], settings: [c.contacts.length + (c.ready ? 1 : 0), ''], privacy: [c.privacy, ''], requests: [fresh, ' green'] };
+  const badge = { photos: [c.photos.length + c.library + c.hero, ''], texts: [c.textCount - c.seoCount + c.pageCount + c.qa, ''], seo: [c.seoCount || 0, ''], settings: [c.contacts.length + (c.ready ? 1 : 0), ''], privacy: [c.privacy, ''], requests: [fresh, ' green'] };
   tabsBar.querySelectorAll('button').forEach(b => {
     b.setAttribute('aria-selected', String(b.dataset.tab === S.tab));
     const old = b.querySelector('.n'); if (old) old.remove();
@@ -1248,59 +1261,11 @@ async function takeFile(slot, file) {
   } catch (e) { setNotice('bad', e.message); }
   S.busy = ''; renderPanel(); paintBar();
 }
-/** "3.jpg", "фото-3.png", "photo 3 final.webp" -> the slot number (1-99); camera names like IMG_2045.jpg give 0. */
-function numberFromName(name) {
-  const m = String(name || '').replace(/\.[^.]+$/, '').match(/(?:^|\D)(\d{1,2})(?:\D|$)/);
-  return m ? Number(m[1]) : 0;
-}
-async function takeMany(files) {
-  const picked = new Map(), skipped = [];
-  for (const file of Array.from(files || [])) {
-    const slot = S.schema.photos.find(p => p.num === numberFromName(file.name));
-    if (slot) picked.set(slot.num, { slot, file }); else skipped.push(file.name);
-  }
-  for (const { slot, file } of picked.values()) await takeFile(slot, file);
-  if (skipped.length) setNotice('warn', `Не нашла номер места в названии: ${skipped.join(', ')}. Назовите файл с номером (например, 3.jpg или фото-3.jpg) или загрузите его в нужную строку ниже.`);
-}
 const keyClick = id => e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.getElementById(id).click(); } };
-/** Seven numbered rows, one per photograph on the site. Several files named by number can be dropped onto the list at once. */
-function usageText(slot) {
-  if (slot.num === 1) return 'Первый экран: левая половина экрана (и на компьютере, и на телефоне).';
-  const uses = slotUsage(slot.num);
-  return uses.length ? 'Показывается: ' + uses.map(u => u.text).join('; ') + '.' : 'Пока нигде не показывается. Добавьте блок «Фото» в нужный раздел (вкладка «Тексты»).';
-}
-function usageShape(slot) { if (slot.num === 1) return 'вертикаль, например половина лица; по краям кадр обрежется по центру'; const u = slotUsage(slot.num)[0]; return u ? u.shape : 'вертикаль 4:5'; }
+/** typography-nav-v1: the seven numbered places are gone from the dashboard. What stays: the main photograph of the first screen and the library
+    (a block picks a file from the library). The old numbers still work on the site if a text refers to one, but nothing in the panel needs them. */
 function panelPhotos() {
-  const rows = S.schema.photos.map(slot => {
-    const src = photoSrc(slot.field), changed = photoChanged(slot.field), pend = S.pending[S.site[slot.field]];
-    const input = el('input', { type: 'file', accept: 'image/*', id: 'file-' + slot.num, onchange: e => { const file = e.target.files[0]; e.target.value = ''; takeFile(slot, file); } });
-    return el('div', { class: 'photo-row', id: 'slot-' + slot.num, 'data-num': String(slot.num) },
-      el('div', { class: 'thumb' }, src ? el('img', { src, alt: '', loading: 'lazy', decoding: 'async' }) : 'пусто'),
-      el('div', {},
-        el('h3', {}, el('span', { class: 'num' }, String(slot.num)), slot.title, changed ? el('span', { class: 'tag new' }, 'не сохранено') : null),
-        el('p', {}, usageText(slot)),
-        el('p', {}, 'Формат: ' + usageShape(slot) + (pend ? `. Новое: ${pend.w}×${pend.h}, после сжатия ${pend.kb} КБ` : ''))),
-      el('div', { class: 'acts' }, input,
-        el('label', { class: 'btn small', for: 'file-' + slot.num, tabindex: 0, onkeydown: keyClick('file-' + slot.num) }, src ? 'Заменить' : 'Загрузить'),
-        src ? el('button', { class: 'btn ghost small', onclick: () => { S.site[slot.field] = ''; renderPanel(); paintBar(); } }, 'Убрать') : null,
-        changed ? el('button', { class: 'btn ghost small', onclick: () => { S.site[slot.field] = S.orig.site[slot.field] || ''; renderPanel(); paintBar(); } }, 'Вернуть') : null));
-  });
-  const clearDrop = () => list.querySelectorAll('.drop').forEach(x => x.classList.remove('drop'));
-  const list = el('div', { class: 'photo-list',
-    ondragover: e => { e.preventDefault(); clearDrop(); const row = e.target.closest('.photo-row'); if (row) row.classList.add('drop'); },
-    ondragleave: e => { if (!list.contains(e.relatedTarget)) clearDrop(); },
-    ondrop: e => {
-      e.preventDefault(); clearDrop();
-      const files = Array.from(e.dataTransfer.files), row = e.target.closest('.photo-row');
-      const slot = row && S.schema.photos.find(s => String(s.num) === row.dataset.num);
-      if (files.length === 1 && slot) takeFile(slot, files[0]); else if (files.length) takeMany(files);
-    } }, rows);
-  const old = el('details', { class: 'more' }, el('summary', {}, 'Первый экран и прежние номерные места (1–7)'),
-    el('div', { class: 'inner' },
-      el('p', { class: 'lead' }, 'Здесь меняется главное фото первого экрана (номер 1). Остальные номера работают как раньше: блок «Фото» может ссылаться и на номер, и на файл из библиотеки. Несколько файлов с номером в названии (3.jpg) можно перетащить на этот список сразу.'),
-      el('p', { class: 'muted' }, el('a', { href: '../?photos', target: '_blank', rel: 'noopener' }, 'Открыть сайт с номерами фото ↗')),
-      list));
-  return el('div', {}, el('h1', {}, 'Фотографии'), heroPhotoBox(), libraryPanel(), el('div', { style: 'height:18px' }), old);
+  return el('div', {}, el('h1', {}, 'Фотографии'), heroPhotoBox(), libraryPanel());
 }
 
 /* ---------- photo library, picker, crop ---------- */
@@ -1476,7 +1441,7 @@ function rtScan(root, mode) {
     cur = { a: '', n: '', cs: [] };
     if (box) {
       const cls = String(box.className || '');
-      const a = /rc-a-(center|right)/.exec(cls), n = /rc-in-([123])/.exec(cls);
+      const a = /rc-a-(center|right|justify)/.exec(cls), n = /rc-in-([123])/.exec(cls);
       if (a) cur.a = a[1]; if (n) cur.n = n[1];
     }
     model.paras.push(cur);
@@ -1487,8 +1452,7 @@ function rtScan(root, mode) {
     if (tag === 'I' || tag === 'EM' || css.fontStyle === 'italic') x.i = true;
     for (const c of Array.from(node.classList || [])) {
       if (c === 'rc-b') x.b = true; else if (c === 'rc-i') x.i = true;
-      else { const m = /^rc-([sc])-([a-z0-9]+)$/.exec(c); if (m && rtKnown(m[1] === 's' ? 'size' : 'color', m[2])) x[m[1] === 's' ? 's' : 'k'] = m[2]; }
-      const f = /^rc-f-([a-z0-9]+)$/.exec(c); if (f && rtKnown('font', f[1])) x.f = f[1];
+      else { const m = /^rc-c-([a-z0-9]+)$/.exec(c); if (m && rtKnown('color', m[1])) x.k = m[1]; }
     }
     return x;
   };
@@ -1547,15 +1511,10 @@ function rtSetSel(root, mode, s, e) {
 const rtKind = (blockType, name) => (name === 'heading' ? 'heading' : name === 'note' ? 'note' : blockType === 'quote' ? 'quote' : blockType === 'aside' ? 'aside' : blockType === 'themes' ? 'small' : 'body');
 const rtSvg = (d, size) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('width', size || 16); s.setAttribute('height', size || 16); s.setAttribute('aria-hidden', 'true');
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.5'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); s.append(p); return s; };
-const RT_ICONS = { left: 'M2 3.5h12M2 7h7M2 10.5h12M2 14h7', center: 'M2 3.5h12M4.5 7h7M2 10.5h12M4.5 14h7', right: 'M2 3.5h12M7 7h7M2 10.5h12M7 14h7',
+const RT_ICONS = { left: 'M2 3.5h12M2 7h7M2 10.5h12M2 14h7', center: 'M2 3.5h12M4.5 7h7M2 10.5h12M4.5 14h7', right: 'M2 3.5h12M7 7h7M2 10.5h12M7 14h7', justify: 'M2 3.5h12M2 7h12M2 10.5h12M2 14h12',
                    more: 'M2 3h12M7 7h7M7 11h7M2.5 6.2l2.8 1.8-2.8 1.8z', less: 'M2 3h12M7 7h7M7 11h7M5.3 6.2L2.5 8l2.8 1.8z', clear: 'M3 3l10 10M13 3L3 13', moon: 'M13 9.5A5.5 5.5 0 1 1 6.5 3a4.3 4.3 0 0 0 6.5 6.5z' };
 let rtMenu = null;
 /** The preview of the extra fonts is loaded in this browser only, and only once a font is looked at or used (the site stores its own copies: visitors never contact Google). */
-function rtLoadFonts() {
-  if (S.rtFonts) return;
-  S.rtFonts = true;
-  for (const f of rtSpec().fonts) if (f[3]) document.head.append(el('link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=' + f[3].replace(/ /g, '+') + ':ital,wght@0,400..700;1,400..700&display=swap' }));
-}
 function rtCloseMenu() { if (rtMenu) { rtMenu.remove(); rtMenu = null; } }
 function ensureRichAssets() {
   if (S.rtReady) return;
@@ -1571,7 +1530,6 @@ function ensureRichAssets() {
 /** The editor of one text. Returns { box, surface }; onChange(markup) is called after every real change. */
 function richEditor({ id, value, mode, kind, label, onChange }) {
   ensureRichAssets();
-  if (/\[font=(?!base\]|serif\]|hand\])/.test(String(value || ''))) rtLoadFonts();
   const spec = rtSpec(), full = mode === 'full', mm = full ? 'full' : 'inline';
   const surface = el('div', { id, class: 'rt-surface', contenteditable: 'true', role: 'textbox', 'aria-multiline': String(mode !== 'line'), 'aria-label': label, 'data-kind': kind, spellcheck: 'true' });
   surface.innerHTML = modelToHtml(markupToModel(value, mm));
@@ -1591,13 +1549,10 @@ function richEditor({ id, value, mode, kind, label, onChange }) {
     const sc = scan(), sel = rtGetSel(surface, sc);
     if (sel) last = sel;
     const use = sel || last || { s: 0, e: 0 }, st = rtStateOf(sc.model, use.s, use.e);
-    const name = (list, key) => (st[key] === null ? 'разный' : (list.find(x => x[0] === st[key]) || [])[1]);
-    ui.font.firstChild.textContent = (st.f === null ? 'разный' : st.f ? (spec.fonts.find(x => x[0] === st.f) || [, ''])[1].replace(/ \(.*\)/, '') : 'Шрифт');
-    ui.size.firstChild.textContent = st.s === null ? 'разный' : st.s ? name(spec.sizes, 's') : 'Размер';
     ui.b.setAttribute('aria-pressed', String(st.b)); ui.i.setAttribute('aria-pressed', String(st.i));
     const color = spec.colors.find(x => x[0] === st.k);
     ui.color.querySelector('.rt-dot').style.background = color ? color[surface.classList.contains('dark') ? 3 : 2] : 'transparent';
-    for (const k of ['left', 'center', 'right']) if (ui[k]) ui[k].setAttribute('aria-pressed', String(st.a === k));
+    for (const k of ['left', 'center', 'right', 'justify']) if (ui[k]) ui[k].setAttribute('aria-pressed', String(st.a === k));
   };
   surface.__rt = { sync };
   const btn = (title, child, onclick, extra) => el('button', { class: 'rt-btn' + (extra || ''), type: 'button', title, 'aria-label': title, onclick }, child);
@@ -1608,13 +1563,6 @@ function richEditor({ id, value, mode, kind, label, onChange }) {
     } }, el('span', { class: 'rt-lbl' }, text));
     return b;
   };
-  const item = (text, style, picked, pick) => el('button', { class: 'rt-item', type: 'button', role: 'menuitemradio', 'aria-checked': String(!!picked), style: style || null, onclick: pick }, text);
-  ui.font = drop('Шрифт', 'Шрифт', () => (rtLoadFonts(), el('div', { class: 'rt-menu', role: 'menu' },
-    item('Как в абзаце (по умолчанию)', '', false, () => apply({ kind: 'style', key: 'f', value: '' })),
-    spec.fonts.map(f => item(f[1], 'font-family:' + f[2], false, () => apply({ kind: 'style', key: 'f', value: f[0] }))))));
-  ui.size = drop('Размер текста', 'Размер', () => el('div', { class: 'rt-menu', role: 'menu' },
-    item('Обычный', '', false, () => apply({ kind: 'style', key: 's', value: '' })),
-    spec.sizes.map(s => item(s[1], 'font-size:' + (s[2] || '1em'), false, () => apply({ kind: 'style', key: 's', value: s[0] })))));
   ui.b = btn('Жирный (Ctrl+B)', el('b', {}, 'B'), () => apply({ kind: 'style', key: 'b' }));
   ui.i = btn('Курсив (Ctrl+I)', el('i', { style: 'font-family:var(--serif)' }, 'I'), () => apply({ kind: 'style', key: 'i' }));
   ui.color = drop('Цвет текста', el('span', { class: 'rt-dot' }), () => {
@@ -1624,10 +1572,10 @@ function richEditor({ id, value, mode, kind, label, onChange }) {
       el('button', { class: 'rt-item rt-reset', type: 'button', onclick: () => apply({ kind: 'style', key: 'k', value: '' }) }, 'Обычный цвет'));
   });
   ui.color.classList.add('rt-colorbtn');
-  const bar = el('div', { class: 'rt-bar', role: 'toolbar', 'aria-label': 'Форматирование текста' }, ui.font, ui.size, el('span', { class: 'rt-sep' }), ui.b, ui.i, ui.color);
+  const bar = el('div', { class: 'rt-bar', role: 'toolbar', 'aria-label': 'Форматирование текста' }, ui.b, ui.i, ui.color);
   if (full) {
-    for (const k of ['left', 'center', 'right']) ui[k] = btn({ left: 'По левому краю', center: 'По центру', right: 'По правому краю' }[k], rtSvg(RT_ICONS[k]), () => apply({ kind: 'align', value: k }));
-    bar.append(el('span', { class: 'rt-sep' }), ui.left, ui.center, ui.right,
+    for (const k of ['left', 'center', 'right', 'justify']) ui[k] = btn({ left: 'По левому краю', center: 'По центру', right: 'По правому краю', justify: 'По ширине (оба края ровные)' }[k], rtSvg(RT_ICONS[k]), () => apply({ kind: 'align', value: k }));
+    bar.append(el('span', { class: 'rt-sep' }), ui.left, ui.center, ui.right, ui.justify,
       btn('Уменьшить отступ', rtSvg(RT_ICONS.less), () => apply({ kind: 'indent', delta: -1 })), btn('Увеличить отступ', rtSvg(RT_ICONS.more), () => apply({ kind: 'indent', delta: 1 })));
   }
   const dark = btn('Показать на тёмном фоне сайта', rtSvg(RT_ICONS.moon), () => { surface.classList.toggle('dark'); dark.setAttribute('aria-pressed', String(surface.classList.contains('dark'))); sync(); });
@@ -1663,7 +1611,7 @@ function makeField({ label, value, type, options, hint, required, onSet, redraw,
   if (type === 'select' || type === 'slot') {
     input = el('select', { id }, options.map(([val, text]) => el('option', { value: val }, text)));
     input.value = v;
-  } else if (rich && rtSpec().fonts.length) {   // richtext-v1: a text with formatting; the other fields stay plain
+  } else if (rich && rtSpec().colors.length) {   // richtext-v1: a text with formatting; the other fields stay plain
     editor = richEditor({ id, value: v, mode: rich, kind: kind || 'body', label, onChange: m => { onSet(m); wrap.dataset.find = (label + ' ' + richPlain(m)).toLowerCase(); paintBar(); paintDots(); } });
     input = editor.box;
   } else if (type === 'text' || v.length > 90 || v.includes('\n')) input = el('textarea', { id, rows: autoRows(v) }, v);
@@ -1800,29 +1748,37 @@ function deleteBlock(sec, si, bi) {
   sec.blocks.splice(bi, 1); afterStructure({ sid: sec.id });
 }
 
+/** showIf: every named field must have one of the listed values; '*' means "anything but empty", '' means "empty". */
+const showIfOk = (f, b) => !f.showIf || Object.entries(f.showIf).every(([k, vals]) => { const v = String(b[k] == null ? '' : b[k]); return vals.includes('*') ? v !== '' : vals.includes(v); });
+/** Sections with a side column send every «Фраза» and every photo marked «сбоку» there, whatever its place among the texts (the build does the same). */
+const goesToRail = (sec, b) => ['rail-left', 'rail-right'].includes(sec.layout) && (b.type === 'aside' || (b.type === 'photos' && b.place === 'side'));
 function blockCard(sec, si, b, bi) {
   const spec = blockSpec(b.type), last = sec.blocks.length - 1, label = `${si + 1}.${bi + 1}`;
-  const fields = spec.fields.filter(f => !f.showIf || Object.entries(f.showIf).every(([k, vals]) => vals.includes(b[k]))).map(f => f.type === 'crop' ? null : f.type === 'photo' ? photoWidget(sec, si, b, bi, f) : makeField({
+  const build = f => (f.type === 'crop' ? null : f.type === 'photo' ? photoWidget(sec, si, b, bi, f) : makeField({
     label: f.label, value: b[f.name] ?? f.default, type: f.type, options: f.options, rich: f.rich || '', kind: rtKind(b.type, f.name), redraw: (f.name === 'look' && !!spec.fields.some(x => x.showIf)) || f.name === 'comp',
-    hint: f.name === 'text' && (b.type === 'aside' || b.type === 'quote') ? 'Подпись: начните новую строку с тире, например «— Рик Рубин, The Creative Act». Она станет мельче и встанет отдельной строкой.' : (f.hint || ''), onSet: val => { b[f.name] = val; } }));
+    hint: f.hint || '', onSet: val => { b[f.name] = val; } }));
+  const shown = spec.fields.filter(f => showIfOk(f, b));
+  const fields = shown.filter(f => !f.advanced).map(build), extra = shown.filter(f => f.advanced).map(build);
+  // a short card: only what is edited every day is open; the hint and the rarely used choices are folded into one line
+  const more = el('details', { class: 'adv' }, el('summary', {}, extra.length ? 'Подсказка и дополнительно' : 'Подсказка'),
+    spec.hint ? el('p', { class: 'hint', style: 'margin:6px 0 10px' }, spec.hint) : null, extra.length ? el('div', { class: 'flds' }, extra) : null);
   const grip = gripButton(`Перетащить блок ${label}`);
   const pos = el('select', { class: 'pos', 'aria-label': `Положение блока ${label} в разделе`, onchange: e => moveBlock(sec, bi, Number(e.target.value)) },
     sec.blocks.map((_, k) => el('option', { value: String(k) }, '№ ' + (k + 1))));
   pos.value = String(bi);
   const node = el('div', { class: 'blk', 'data-bi': String(bi) },
-    el('div', { class: 'bhead' }, grip, el('span', { class: 'num' }, label), el('span', { class: 'bname' }, blockName(b)), el('span', { class: 'bprev' }, blockPreview(b)), pos,
+    el('div', { class: 'bhead' }, grip, el('span', { class: 'num' }, label), el('span', { class: 'bname' }, blockName(b)), goesToRail(sec, b) ? el('span', { class: 'tag', title: 'В разделе с боковой колонкой этот блок всегда стоит сбоку. Его место среди текстов на это не влияет.' }, 'сбоку') : null, el('span', { class: 'bprev' }, blockPreview(b)), pos,
       miniBtn('▲', `Поднять блок ${label} выше`, () => moveBlock(sec, bi, bi - 1), bi === 0),
       miniBtn('▼', `Опустить блок ${label} ниже`, () => moveBlock(sec, bi, bi + 1), bi === last),
       el('button', { class: 'btn danger small', type: 'button', 'aria-label': `Удалить блок ${label}`, onclick: () => deleteBlock(sec, si, bi) }, 'Удалить')),
-    spec.hint ? el('p', { class: 'hint', style: 'margin:0 0 10px' }, spec.hint) : null,
-    el('div', { class: 'flds' }, fields));
+    el('div', { class: 'flds' }, fields), more);
   makeDraggable(node, grip, { group: 'blk:' + sec.id, index: bi, onMove: (from, to) => moveBlock(sec, from, to) });
   return node;
 }
 
 function textSectionBody(sec, si) {
   const layoutField = makeField({ label: 'Расположение раздела', value: sec.layout, type: 'select', options: S.schema.page.layouts,
-    hint: 'Боковая колонка нужна блокам «Фраза» (если она не тихая) и фото с пометкой «сбоку»; если таких блоков нет, раздел идёт одной колонкой.', onSet: val => { sec.layout = val; } });
+    hint: 'Это главная настройка раздела, остальное подчиняется ей. «Текст слева/справа, боковая колонка…»: все блоки «Фраза» и фото с пометкой «сбоку» уходят в боковую колонку, где бы они ни стояли в списке (такие блоки помечены «сбоку»); перестановка не меняет их места на сайте, а порядок обычных текстов меняет. «Одна колонка»: всё идёт сверху вниз. Если боковых блоков нет, раздел идёт одной колонкой.', onSet: val => { sec.layout = val; } });
   const titleField = makeField({ label: 'Заголовок раздела', value: sec.title, type: 'string', onSet: val => { sec.title = val; } });
   const adds = S.schema.page.blockTypes.map(spec => el('button', { class: 'btn small', type: 'button', onclick: () => addBlock(sec, spec.type) }, '+ ' + spec.add));
   const original = secOrig(sec.id);
@@ -1973,10 +1929,81 @@ function heroPhotoBox() {
       heroChanged() ? el('button', { class: 'btn ghost small', type: 'button', onclick: () => { HERO_KEYS.forEach(k => { S.site[k] = S.orig.site[k] || ''; }); renderPanel(); paintBar(); } }, 'Вернуть кадрирование') : null),
     el('div', { class: 'flds', style: 'padding:14px 0 0' }, phoneMode));
 }
+/* ---------- SEO (seo-v1): the tab where titles, descriptions and the preview of a shared link are edited ---------- */
+/** One text field of the SEO groups with its own label, a counter against the length search engines show, and "return as was". */
+function seoField(groupName, name, label, hint, { limit = 0, area = false, after } = {}) {
+  const lang = S.lang;
+  if (!groupByName(groupName)) return null;
+  const changed = () => textChanged(lang, groupName, name);
+  const count = el('span', { class: 'cnt' }, '');
+  const paint = v => { if (!limit) return; count.textContent = `${v.length} из ${limit}`; count.className = 'cnt' + (v.length > limit ? ' over' : ''); };
+  const undo = el('button', { class: 'undo', type: 'button', hidden: !changed(),
+    onclick: () => { setv(S.home[lang], groupName, name, getv(S.orig.home[lang], groupName, name)); renderPanel(); paintBar(); } }, '↩ вернуть как было');
+  const value = getv(S.home[lang], groupName, name);
+  const wrap = makeField({ label, value, type: area ? 'text' : 'string', hint, extra: [count, undo],
+    onSet: v => { setv(S.home[lang], groupName, name, v); wrap.classList.toggle('chg', changed()); undo.hidden = !changed(); paint(v); if (after) after(); } });
+  wrap.classList.toggle('chg', changed()); paint(value);
+  return wrap;
+}
+const seoTitleOf = () => String(getv(S.home.en, 'meta', 'title') || '').trim();
+const seoBrand = () => String(S.site.brand || S.schema.brand || '').trim();
+const seoShort = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+const seoHost = () => String(S.site.public_url || 'https://sportintuitive.com').replace(/^https?:\/\//, '').replace(/\/$/, '');
+function panelSeo() {
+  const prevTitle = el('div', { class: 't' }), prevUrl = el('div', { class: 'u' }), prevDesc = el('div', { class: 'd' });
+  const cardImg = el('div', { class: 'im' }), cardHost = el('div', { class: 'dm' }), cardTitle = el('div', { class: 'tt' }), cardDesc = el('div', { class: 'ds' });
+  const paintPreview = () => {
+    const title = seoTitleOf(), brand = seoBrand(), full = title ? `${title} — ${brand}` : brand, desc = String(getv(S.home.en, 'meta', 'description') || '').trim();
+    prevTitle.textContent = seoShort(full, 60); prevUrl.textContent = seoHost(); prevDesc.textContent = desc ? seoShort(desc, 160) : 'Описание не заполнено: поисковик возьмёт случайный кусок текста страницы.';
+    const ogTitle = String(getv(S.home.en, 'meta', 'og_title') || '').trim() || full, ogDesc = String(getv(S.home.en, 'meta', 'og_description') || '').trim() || desc;
+    const image = String(getv(S.home.en, 'meta', 'og_image') || '').trim() || S.site.portrait || '';
+    cardTitle.textContent = seoShort(ogTitle, 70); cardDesc.textContent = seoShort(ogDesc, 140); cardHost.textContent = seoHost();
+    cardImg.style.backgroundImage = image ? `url("${thumbSrc(image)}")` : ''; cardImg.textContent = image ? '' : 'картинка не выбрана';
+  };
+  const f = (g, n, label, hint, o) => seoField(g, n, label, hint, Object.assign({ after: paintPreview }, o || {}));
+  const imagePath = () => String(getv(S.home.en, 'meta', 'og_image') || '').trim();
+  const imageBox = () => {
+    const path = imagePath(), changed = textChanged(S.lang, 'meta', 'og_image');
+    return el('div', { class: 'fld' + (changed ? ' chg' : '') }, el('label', {}, 'Картинка для превью ссылки'),
+      el('div', { class: 'ptile' }, el('div', { class: 'pframe', style: 'aspect-ratio:1.91/1' }, path ? el('img', { src: thumbSrc(path), alt: '' }) : el('span', {}, 'не выбрана: возьмётся главное фото первого экрана')),
+        el('div', { class: 'acts' }, el('button', { class: 'btn small', type: 'button', onclick: () => openPicker(path, p => { setv(S.home.en, 'meta', 'og_image', p); renderPanel(); paintBar(); }) }, path ? 'Заменить' : 'Выбрать из библиотеки'),
+          path ? el('button', { class: 'btn ghost small', type: 'button', onclick: () => { setv(S.home.en, 'meta', 'og_image', ''); renderPanel(); paintBar(); } }, 'Убрать') : null,
+          changed ? el('button', { class: 'btn ghost small', type: 'button', onclick: () => { setv(S.home.en, 'meta', 'og_image', getv(S.orig.home.en, 'meta', 'og_image')); renderPanel(); paintBar(); } }, 'Вернуть') : null)),
+      el('p', { class: 'hint' }, 'Сайт сам вырежет из фото картинку 1200×630 (так её показывают мессенджеры). Лучше фото, где лицо или главный предмет ближе к центру.'));
+  };
+  setTimeout(paintPreview, 0);
+  const main = el('div', {},
+    el('div', { class: 'box' }, el('h2', { class: 'subh', style: 'margin-top:0' }, 'Главная страница: поисковики'),
+      el('div', { class: 'flds' },
+        f('meta', 'title', 'Meta Title: заголовок в результатах поиска', 'Коротко и по делу, до 60 знаков. Название сайта (« — ' + (seoBrand() || 'Sport Intuitive') + '») добавится само.', { limit: 60 }),
+        f('meta', 'description', 'Meta Description: описание под заголовком', 'Одно-два предложения о том, что человек найдёт на сайте, до 160 знаков. Это не обещание результата, а честное описание.', { limit: 160, area: true }),
+        f('meta', 'keywords', 'Search Phrases: поисковые фразы (через запятую)', 'Какими словами вас могут искать, например: intuition coaching for athletes, sport psychology, reflection sessions. Важно: Google и большинство поисковиков эти слова почти не учитывают, главное это заголовок, описание и текст самой страницы. Поле нужно как памятка и для поисковиков, которые их читают.', { area: true }))),
+    el('div', { class: 'box' }, el('h2', { class: 'subh', style: 'margin-top:0' }, 'Главная страница: превью ссылки в соцсетях и мессенджерах'),
+      el('div', { class: 'flds' },
+        f('meta', 'og_title', 'Заголовок превью (Social Media Preview)', 'Можно оставить пустым: возьмётся заголовок страницы. До 70 знаков.', { limit: 70 }),
+        f('meta', 'og_description', 'Описание превью', 'Можно оставить пустым: возьмётся описание для поисковиков. До 200 знаков.', { limit: 200, area: true }),
+        imageBox())),
+    el('div', { class: 'box' }, el('h2', { class: 'subh', style: 'margin-top:0' }, 'Страница «Заметки» (список статей)'),
+      el('p', { class: 'hint', style: 'margin-top:0' }, 'Страница появляется, когда опубликована первая статья. Заголовок и описание здесь же показываются на самой странице. Если оставить поля пустыми, будет «All notes».'),
+      el('div', { class: 'flds' },
+        f('meta_notes', 'title', 'Заголовок страницы заметок', 'До 60 знаков.', { limit: 60 }),
+        f('meta_notes', 'description', 'Описание страницы заметок', 'До 160 знаков.', { limit: 160, area: true }),
+        f('meta_notes', 'keywords', 'Поисковые фразы страницы заметок (через запятую)', '', { area: true }))),
+    el('div', { class: 'box' }, el('h2', { class: 'subh', style: 'margin-top:0' }, 'Отдельные разделы и статьи'),
+      el('p', { class: 'hint', style: 'margin-top:0' }, 'Разделы «Sessions», «My Story», «Write to Me» лежат на одной странице: у поисковика одна страница сайта, поэтому отдельных заголовков и описаний у разделов быть не может. Их слова поисковик берёт из текста раздела, поэтому заголовок раздела лучше писать так, как человек ищет. У каждой статьи свои заголовок и описание: они заполняются в самой статье.'),
+      el('button', { class: 'btn small', type: 'button', onclick: () => { S.tab = 'privacy'; try { history.replaceState(null, '', '#privacy'); } catch (e) {} renderPanel(); scrollTo(0, 0); } }, 'Политика конфиденциальности: её описание правится на вкладке «Политика»')));
+  const side = el('div', { class: 'seo-prev' },
+    el('div', { class: 'snip' }, el('small', {}, 'Так страницу увидят в поиске (примерно)'), prevUrl, prevTitle, prevDesc),
+    el('div', {}, el('small', { class: 'muted', style: 'display:block;margin:0 0 6px' }, 'Так выглядит ссылка в мессенджере и соцсетях (примерно)'), el('div', { class: 'scard' }, cardImg, el('div', { class: 'tx' }, cardHost, cardTitle, cardDesc))),
+    el('p', { class: 'hint' }, 'Поисковики обновляют результаты не сразу, обычно от нескольких дней до пары недель. Мессенджеры запоминают превью ссылки: после правки новое превью может появиться не сразу. Пока сайт не отмечен как готовый к показу (вкладка «Настройки»), он закрыт от поисковиков.'));
+  return el('div', {}, el('h1', {}, 'SEO'),
+    el('p', { class: 'lead' }, 'Так сайт выглядит в результатах поиска и когда ссылку на него отправляют в мессенджере или соцсети. Справа пример: он меняется, пока вы печатаете. Не забудьте «Сохранить и опубликовать» внизу.'),
+    el('div', { class: 'seo-grid' }, main, side));
+}
 function heroPhotoLink() {
   return el('p', { class: 'muted' }, 'Фото первого экрана и его кадрирование: ',
     el('button', { class: 'btn ghost small', type: 'button', onclick: () => { S.tab = 'photos'; renderPanel(); window.scrollTo(0, 0); } }, 'открыть вкладку «Фотографии»'),
-    el('span', {}, '. Шрифт и размер цитаты: вкладка «Настройки».'));
+    el('span', {}, '. Шрифты и размеры одни на весь сайт, здесь их не выбирают.'));
 }
 
 function groupCard(name, num) {
@@ -1990,7 +2017,7 @@ function panelTexts() {
     oninput: e => { S.filter = e.target.value; applyFilter(); } });
   const hero = groupCard('hero');
   const sections = []; S.page.sections.forEach((sec, i) => { sections.push(sectionGap(i), sectionCard(sec, i)); }); sections.push(sectionGap(S.page.sections.length));
-  const rest = ['meta', 'notes', 'footer'].map(n => groupCard(n)).filter(Boolean);
+  const rest = ['nav', 'notes', 'footer'].map(n => groupCard(n)).filter(Boolean);   // «meta» moved to the tab SEO
   setTimeout(() => { applyFilter(); paintDots(); runFocus(); }, 0);
   return el('div', {}, el('h1', {}, 'Тексты'),
     el('p', { class: 'lead' }, 'Страница состоит из разделов, а раздел из блоков (текст, цитата, фраза, фото). Всё пронумеровано: раздел 3, его блок 3.2. Перетаскивайте за ручку ⠿ или выберите номер в списке; кнопки «+» между карточками добавляют раздел или блок ровно туда. Затем нажмите «Сохранить и опубликовать» внизу.'),
@@ -2520,9 +2547,9 @@ function panelPrivacy() {
     el('p', { class: 'muted' }, 'Это шаблон, а не юридическая консультация. Если вы начнёте передавать данные ещё кому-то (новый сервис, рассылка, аналитика), добавьте этого получателя в раздел «Who receives your data».'));
 }
 
-const TABS = [['photos', 'Фотографии'], ['texts', 'Тексты'], ['privacy', 'Политика'], ['requests', 'Заявки'], ['settings', 'Настройки']];
+const TABS = [['photos', 'Фотографии'], ['texts', 'Тексты'], ['seo', 'SEO'], ['privacy', 'Политика'], ['requests', 'Заявки'], ['settings', 'Настройки']];
 function renderPanel() {
-  panel.replaceChildren(S.tab === 'photos' ? panelPhotos() : S.tab === 'texts' ? panelTexts() : S.tab === 'requests' ? panelRequests() : S.tab === 'privacy' ? panelPrivacy() : panelSettings());
+  panel.replaceChildren(S.tab === 'photos' ? panelPhotos() : S.tab === 'texts' ? panelTexts() : S.tab === 'seo' ? panelSeo() : S.tab === 'requests' ? panelRequests() : S.tab === 'privacy' ? panelPrivacy() : panelSettings());
   paintTabs();
 }
 

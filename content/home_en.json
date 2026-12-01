@@ -1,7 +1,11 @@
 {
   "meta": {
     "title": "Intuition in sport",
-    "description": "A conversation about intuition, change and the path in sport. An introductory conversation is free and carries no obligation."
+    "description": "A conversation about intuition, change and the path in sport. An introductory conversation is free and carries no obligation.",
+    "keywords": "",
+    "og_title": "",
+    "og_description": "",
+    "og_image": ""
   },
   "hero": {
     "alt": "A smiling woman standing by the sea at dusk with her arms open wide",
@@ -35,5 +39,20 @@
   "footer": {
     "line": "Listen to yourself.",
     "privacy": "This site uses no analytics or tracking cookies. If you write to me, your name and message are used only to reply to you."
+  },
+  "meta_notes": {
+    "title": "",
+    "description": "",
+    "keywords": ""
+  },
+  "nav": {
+    "sessions": "Sessions",
+    "intro": "Intuition in sport",
+    "intuition": "Intuition session",
+    "reflection": "Reflection session",
+    "story": "My Story",
+    "write": "Write to Me",
+    "menu": "Menu",
+    "cta": "Arrange an introductory conversation"
   }
 }

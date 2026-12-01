@@ -52,7 +52,7 @@ def check_consistency(builder):
     missing = wanted - set(values['en']) - {'notes.title', 'notes.lead'}
     assert not missing, f'template keys without copy: {sorted(missing)}'
     assert cms_keys(entries['home_en']['fields']) == set(flat), '.pages.yml and content/home_en.json differ'
-    unused = {k for k in flat if k not in wanted and not k.startswith(('meta.', 'notes.'))}
+    unused = {k for k in flat if k not in wanted and not k.startswith(('meta.', 'meta_notes.', 'notes.', 'nav.'))}   # the menu is drawn by build.py, not by the template
     assert not unused, f'copy that the template never shows: {sorted(unused)}'
     for group in ('story', 'quotes', 'sessions', 'client', 'change', 'about'):
         assert group not in home_en, f'{group} now lives in content/sections.json'
@@ -122,7 +122,7 @@ def check_static(builder, destination):
     for gone in ('class="mm"', 'plate-r', 'preface-body', 'class="s-block"', 'class="scene"', 'quote-inline'):
         assert gone not in home, f'old fixed markup is back: {gone}'
     assert '.mm' not in css and '.plate' not in css and '.scene' not in css and '.sessions' not in css, 'the butterfly and the fixed section styles stay removed'
-    for needed in ('.pull {', '.b-photos', '.rail {', '.sec-grid', '.b-panel', '.aside-hand', '.finale {', '.b-dropcap'):
+    for needed in ('.pull {', '.b-photos', '.rail {', '.sec-grid', '.b-panel', '.finale {', '.b-dropcap'):
         assert needed in css, f'block style missing: {needed}'
 
     assert 'id="contact-form"' in home and 'name="_gotcha"' in home
@@ -195,13 +195,30 @@ def check_fonts(destination):
     home = pages['index.html']
     fonts_css = (destination / 'assets/fonts/fonts.css').read_text(encoding='utf-8')
     assert '<link rel="stylesheet" href="assets/fonts/fonts.css">' in home and 'assets/fonts/fonts.css' in pages['privacy/index.html']
-    files = re.findall(r'url\(([^)]+\.woff2)\)', fonts_css)
+    files = re.findall(r'url\(([^)]+\.woff2?)\)', fonts_css)
     assert files, 'fonts.css lists no font files'
     for name in files:
         data = (destination / 'assets/fonts' / name).read_bytes()
-        assert data[:4] == b'wOF2' and len(data) > 1000, f'{name} is not a WOFF2 font'
-    for family in ('Inter', 'Source Serif 4', 'Caveat'):
-        assert f'font-family:"{family}"' in fonts_css, f'{family} is missing from fonts.css'
+        magic = b'wOF2' if name.endswith('.woff2') else b'wOFF'
+        assert data[:4] == magic and len(data) > 1000, f'{name} is not a {magic.decode()} font'   # FONT-MAGIC-CHECK
+    families = set(re.findall(r'font-family:"([^"]+)"', fonts_css))
+    assert families == {'Lora', 'Manrope'}, f'exactly two fonts: Lora and Manrope (found {sorted(families)})'
+    assert sorted(p.name for p in (destination / 'assets/fonts').iterdir() if p.suffix in ('.woff', '.woff2', '.ttf', '.otf')) == sorted(set(files)), 'no font file lies around unused'
+    for old in ('Inter', 'Source Serif', 'Caveat', 'Playfair', 'Montserrat', 'Open Sans', 'Roboto', 'Raleway', 'Nunito', 'Merriweather'):
+        assert not any(re.search(r'["\']' + old + r'["\',]', text) for text in list(pages.values()) + [fonts_css]), f'{old} must not exist on the site any more'
+    # typography-v1: the table of the owner (desktop from 1200 px, phone below 768 px) lives in one place
+    for token, phone, desktop in (('--fs-h1', '40px', '58px'), ('--fs-h2', '32px', '42px'), ('--fs-h3', '20px', '23px'), ('--fs-h4', '17px', '18px'), ('--fs-body', '16px', '17px'),
+                                  ('--fs-small', '14px', '15px'), ('--fs-quote', '22px', '26px'), ('--fs-nav', '14px', None), ('--fs-button', '14px', None), ('--fs-label', '14px', None),
+                                  ('--fs-caption', '12px', '13px'), ('--fs-footer', '12px', '13px')):
+        assert re.search(re.escape(token) + r':\s*' + phone, fonts_css), f'{token}: phone size {phone}'
+        if desktop:
+            assert re.search(re.escape(token) + r':[^;]*\b' + desktop, fonts_css), f'{token}: desktop size {desktop}'
+    for token, phone, desktop in (('--lh-h2', '1.3', '1.25'), ('--lh-body', '1.65', '1.7'), ('--gap-p', '16px', '20px'), ('--gap-h1', '20px', '24px')):
+        assert token + ': ' + phone in fonts_css and token + ': ' + desktop in fonts_css, f'{token}: {phone} / {desktop}'
+    assert '--lh-h1: 1.2' in fonts_css and '--lh-h3: 1.35' in fonts_css and '--measure: 720px' in fonts_css and '--font-heading: "Lora"' in fonts_css and '--font-body: "Manrope"' in fonts_css
+    css = pages['assets/site.css']
+    assert '.title { font:500 var(--fs-h2)/var(--lh-h2) var(--font-heading)' in css and '.hero-q1 { font:500 var(--fs-h1)/var(--lh-h1) var(--font-heading)' in css
+    assert 'var(--type-quote)' in css and 'italic 400 var(--fs-quote)' in css, 'highlighted quotes: Lora italic'
     assert fonts_css.count('font-display:swap') == fonts_css.count('@font-face'), 'every font shows text at once (font-display: swap)'
     preloads = re.findall(r'<link rel="preload" href="(assets/fonts/[^"]+)"', home)
     assert preloads and all((destination / path).exists() for path in preloads), 'preloaded fonts must exist'
@@ -237,7 +254,8 @@ def check_scripts(destination):
 def check_brand_and_dashboard(builder, destination):
     """Sport Intuitive in the title and footer; numbered photo slots; the owner's dashboard ships with the site."""
     home = (destination / 'index.html').read_text(encoding='utf-8')
-    brand = builder.BRAND_DEFAULT
+    site = json.loads((ROOT / 'content/site.json').read_text(encoding='utf-8'))
+    brand = builder.brand_name(site)   # the owner can change the name in Settings: the test follows the file instead of repeating a value
     assert brand in re.search(r'<title>(.*?)</title>', home).group(1), 'brand missing from <title>'
     assert brand in re.search(r'<footer.*?</footer>', home, re.S).group(0), 'brand missing from the footer'
     assert '<img data-slot="1"' in home, 'the first-screen photograph keeps its number'
@@ -252,16 +270,17 @@ def check_brand_and_dashboard(builder, destination):
     assert 'banned' in schema and schema['required'] == list(builder.REQUIRED_COPY)
     assert 'notify_telegram' not in [c['name'] for c in schema['contacts']], 'the Telegram flag is set by the dashboard itself, not typed into Settings'
     admin = (destination / 'admin/index.html').read_text(encoding='utf-8')
-    # richtext-v1: the owner's own browser may fetch the extra fonts for the editor preview (once, and only when a font is looked at or used);
-    # the public pages never do (checked in check_fonts and check_rich_text)
-    assert 'noindex' in admin and admin.count('fonts.googleapis') == 1 and 'rtLoadFonts' in admin and 'localStorage' in admin
-    assert 'takeMany' in admin and 'numberFromName' in admin and 'photo-row' in admin, 'dashboard: one row per numbered photo; several files can be dropped by number'
+    assert 'noindex' in admin and 'localStorage' in admin
+    assert 'fonts.googleapis' not in admin and 'rtLoadFonts' not in admin, 'typography-v1: the dashboard loads no font from anywhere'
+    assert 'takeMany' not in admin and 'numberFromName' not in admin and 'photo-row' not in admin and 'прежние номерные места' not in admin, 'the seven numbered places are gone from the dashboard'
+    assert 'heroPhotoBox' in admin and 'libraryPanel' in admin, 'the main photograph and the library stay'
     for needed in ('moveSection', 'moveBlock', 'addBlock', 'deleteBlock', 'slotUsage', "content/sections.json"):
         assert needed in admin, f'dashboard lacks {needed}'
     assert 'quickBar' not in admin and 'photoMap' not in admin and 'backdrop-filter' not in admin, 'dashboard: a plain list, no photo map, no blur'
     for needed in ('addSectionAt', 'deleteSection', 'undoDeleteSection', 'sectionGap', 'blockGap', 'addBlockAt', 'makeDraggable', 'pageStrip'):
         assert needed in admin, f'dashboard lacks {needed}'
     assert 'data-tab' in admin and "['requests', 'Заявки'" in admin, 'dashboard: the Requests tab'
+    assert "['seo', 'SEO']" in admin and 'function panelSeo' in admin and 'content/home_en.json' in admin, 'dashboard: the SEO tab'
     for needed in ('addToLibrary', 'loadLibrary', 'libraryPanel', 'openPicker', 'openCrop', 'photoSlots', 'removeFromLibrary', 'pendingKept'):
         assert needed in admin, f'dashboard lacks {needed}'
     for field in builder.PHOTO_FIELDS:
@@ -274,7 +293,7 @@ def check_soft_controls(destination):
     """Rounded corners belong to buttons, fields, the quotation panels and the photographs of the blocks (seo-photos-v1); the first-screen photograph, the wide strip, other panels and sections stay square. No "up" button."""
     css = (destination / 'assets/site.css').read_text(encoding='utf-8')
     articles_css = (destination / 'assets/articles.css').read_text(encoding='utf-8')
-    allowed = ('.button', '.icon-button', '.contact-links', 'summary::after', '.field', '.slot-badge', '.num-badge', '.skip', '.lb-close', '.quote-panel', '.b-photos .photo', '#lightbox img')
+    allowed = ('.button', '.icon-button', '.contact-links', 'summary::after', '.field', '.slot-badge', '.num-badge', '.skip', '.lb-close', '.quote-panel', '.b-photos .photo', '#lightbox img', '.nav-toggle')
     for sheet in (css, articles_css):
         for selector, body in re.findall(r'([^{}]+)\{([^{}]*border-radius[^{}]*)\}', sheet):
             values = re.findall(r'border-radius\s*:\s*([^;}]+)', body)
@@ -316,7 +335,7 @@ def check_smooth(destination):
     assert 'window.__ready = true' in home and 'window.__ready' in home.split('<style>')[0], 'safety net: the page shows itself even if its script fails'
     assert 'scrollMax' in home, 'the progress fallback measures the page on resize, not on every scroll'
     assert 'data-fallback' not in home, 'no place borrows the photograph of another place'
-    assert 'preload" href="assets/fonts/caveat-normal-latin.woff2"' in home, 'the handwriting font is preloaded'
+    assert 'preload" href="assets/fonts/manrope-normal-latin.woff2"' in home and 'preload" href="assets/fonts/lora-normal-latin.woff"' in home and 'caveat' not in home.lower(), 'the two fonts are preloaded, no handwriting font'
 
 
 NOTIFY_SCRIPT_CHECK = r"""
@@ -624,18 +643,18 @@ def sample_sections(builder):
     themes.update({'title': 'Sample themes', 't1': 'Theme one', 'd1': 'Detail one', 'finalTitle': 'Sample closing', 'finalText': 'Closing text.'})
     return {'sections': [
         {'id': 'intro', 'type': 'text', 'title': 'Sample intro', 'layout': 'rail-right', 'blocks': [
-            text('First paragraph.'), {'type': 'quote', 'text': 'A short quote.', 'size': 'auto'},
+            text('First paragraph.'), {'type': 'quote', 'text': 'A short quote.'},
             {'type': 'aside', 'text': 'Set\naside', 'look': 'panel', 'photo': '2'}]},
         {'id': 'sessions', 'type': 'text', 'title': 'Sample sessions', 'layout': 'rail-left', 'blocks': [
             photos('3', place='side', alt='Side photo'), text('Lead text.', look='lead'), text('Body text.', 'Sub heading'),
             text('Panel body.', 'Panel heading', 'panel', 'Small note'), themes]},
         {'id': 'change', 'type': 'text', 'title': 'Sample change', 'layout': 'rail-left', 'blocks': [
-            {'type': 'aside', 'text': 'Hand\nwritten', 'look': 'hand', 'photo': ''}, text('Scene text.', 'Scene heading')]},
+            {'type': 'aside', 'text': 'Quiet\nphrase', 'look': 'quiet', 'photo': ''}, text('Scene text.', 'Scene heading')]},
         {'id': 'about', 'type': 'text', 'title': 'Sample story', 'layout': 'centered', 'blocks': [
             text('Story lead.', look='lead'), text('Part one A.\n\nPart one B.', look='dropcap'),
-            {'type': 'quote', 'text': 'A long highlighted phrase that is clearly longer than seventy characters, so it is set smaller.', 'size': 'auto'},
+            {'type': 'quote', 'text': 'A long highlighted phrase that is clearly longer than seventy characters; it has the same size as a short one.'},
             photos('4', '5', caption='From the FIFA archive', alt='Archive photographs'), text('Part two.'), photos('6', '7', alt='Recent photographs'),
-            text('Closing line.', look='hand')]},
+            text('Closing line.', look='finale')]},
         {'id': 'contact', 'type': 'contact'}, {'id': 'qa', 'type': 'qa'}]}
 
 
@@ -662,16 +681,16 @@ def check_sections(builder):
             assert re.search(r'<section class="band band-' + tone + r'[^"]*" id="\w+"[^>]*data-sec="' + str(index + 1) + '"', home), f'section {index + 1} should be {tone}'
         assert sorted({int(n) for n in re.findall(r'data-slot="(\d+)"', home)}) == list(range(1, 8)), 'before launch every numbered place is drawn'
         about = section_html(home, 'about')
-        assert re.findall(r'<(?:div|blockquote) class="b (b-[a-z]+)', about) == ['b-lead', 'b-text', 'b-quote', 'b-photos', 'b-text', 'b-photos', 'b-hand'], 'story: lead, part one, phrase, archive photos, part two, recent photos, closing line'
+        assert re.findall(r'<(?:div|blockquote) class="b (b-[a-z]+)', about) == ['b-lead', 'b-text', 'b-quote', 'b-photos', 'b-text', 'b-photos', 'b-finale'], 'story: lead, part one, phrase, archive photos, part two, recent photos, closing line'
         assert about.count('<figure class="photo frame">') == 4 and 'From the FIFA archive' in about and 'class="b-cap"' in about
         assert 'b-dropcap' in about and about.count('<p>Part one') == 2, 'a text block splits paragraphs at blank lines'
-        assert 'pull pull-long' in about, 'a long phrase is set smaller'
+        assert 'pull-long' not in about, 'typography-v1: a quotation has one size, long or short'
         assert 'sec-centered' in about and 'sec-grid' not in about and 'data-blk="4.4"' in about, 'blocks carry their number'
         intro, sessions, change = section_html(home, 'intro'), section_html(home, 'sessions'), section_html(home, 'change')
         assert 'sec-rail-right' in intro and intro.index('class="blocks"') < intro.index('class="rail"'), 'rail on the right'
         assert 'sec-rail-left' in sessions and sessions.index('class="rail"') < sessions.index('class="blocks"'), 'rail on the left'
         assert 'quote-panel' in intro and 'class="photo quote-bg"' in intro and 'b-quote pull"' in intro, 'statement set aside and quote in the text are two different things'
-        assert 'aside-hand' in change and 'finale-hand' in about and 'data-write' not in home and 'quote-stroke' not in home and 'data-finale' not in home, 'statements are still: no typing, no drawn line, no reveal'
+        assert 'aside-quiet' in change and 'aside-hand' not in home and 'finale-hand' not in home and 'data-write' not in home and 'quote-stroke' not in home and 'data-finale' not in home, 'statements are still: no typing, no drawn line, no reveal'
         assert 'theme-grid' in sessions and sessions.index('class="b b-themes themes"') > sessions.index('class="blocks"'), 'themes take the full width after the columns'
         assert 'b-panel' in sessions and 'Small note' in sessions and 'b-lead' in sessions
         assert 'class="mm"' not in home and 'mm1' not in home, 'the butterfly stays removed'
@@ -734,19 +753,19 @@ def check_text_system(builder):
         css = (work / '_site/assets/site.css').read_text(encoding='utf-8')
         assert re.findall(r'<section class="band[^"]*" id="([\w-]+)"', home) == ['hero', 'one', 'two', 'contact', 'qa'], 'a section with nothing in it is not drawn'
         assert re.findall(r'data-sec="(\d+)"', home) == ['1', '3', '4', '5'], 'numbers still count the hidden empty section, so they match the dashboard'
-        assert 'class="b b-aside aside-quiet"' in home and '<p class="statement">Quiet statement</p>' in home and 'aside-hand' in home
+        assert 'class="b b-aside aside-quiet"' in home and '<p class="statement">Quiet statement</p>' in home
         assert 'data-write' not in home and 'quote-stroke' not in home and 'data-finale' not in home, 'nothing is typed, drawn or revealed'
         assert 'data-fade' not in re.search(r'<blockquote class="b b-quote[^>]*>', home).group(0), 'a quotation is visible at once'
         rule = lambda selector: re.search(re.escape(selector) + r' \{([^}]*)\}', css).group(1)
-        for selector in ('.pull', '.pull-long', '.finale p', '.hero-q2', '.sec-centered .b-lead', '.statement'):
-            assert 'italic' not in rule(selector), f'{selector}: no italics'
+        for selector in ('.finale p', '.hero-q2', '.sec-centered .b-lead'):
+            assert 'italic' not in rule(selector), f'{selector}: no italics (only the highlighted quotations are Lora italic)'
         assert 'border' not in rule('.pull') and 'border' not in rule('.b-text.has-h') and 'border' not in rule('.themes'), 'no rules around quotations, subheadings or the list of themes'
         assert 'border-left' not in rule('.theme'), 'the themes are not cards'
         root = re.search(r':root \{([^}]*)\}', css).group(1)
-        for token in ('--type-body', '--type-quote', '--type-statement', '--type-hand'):
+        for token in ('--type-body', '--type-quote', '--type-lead', '--type-small'):
             assert token in root, f'text style {token} is defined centrally'
-        assert 'var(--type-quote)' in rule('.pull') and 'var(--type-statement)' in rule('.statement') and 'var(--type-hand)' in rule('.quote-text')
-    assert builder.default_block('aside')['look'] == 'quiet', 'a new statement is the quiet one; handwriting is a choice'
+        assert 'var(--type-quote)' in rule('.pull') and 'var(--type-quote)' in rule('.statement') and 'var(--type-quote)' in rule('.quote-text'), 'quotations and statements: one style'
+    assert builder.default_block('aside')['look'] == 'quiet', 'a new statement is the quiet one'
 
 
 def check_photo_tools(builder):
@@ -823,17 +842,17 @@ def check_owner_feedback(builder):
     final = re.search(r'\.theme-final \{([^}]*)\}', css).group(1)
     assert 'text-align:left' in final and 'center' not in final, 'seventh theme: icon and text are left-aligned like the others'
     assert re.search(r'\.theme\.theme-final \{[^}]*margin-inline:auto', css), 'seventh theme: the block itself stays in the middle'
-    for needle in ('.theme-final', '.b-band', '.pp-dialog', '.q-by', '[data-tint="sand"]', '[data-face="caps"]', '.hero[data-phone="top"]'):
+    for needle in ('.theme-final', '.b-band', '.pp-dialog', '.q-by', '[data-tint="sand"]', '.hero-nav', '.hero[data-phone="top"]'):
         assert needle in css, f'css for {needle}'
     assert builder.split_signature('Text\n— Name, Book') == ('Text', ['— Name, Book']) and builder.split_signature('— only a dash')[1] == [], 'signature: the lines that start with a dash after the text'
     cover = 'media/test-cover.webp'
     sections = {'sections': [{'id': 'one', 'type': 'text', 'title': 'One', 'layout': 'column', 'blocks': [
         {'type': 'text', 'heading': 'Heading', 'body': 'With heading.', 'note': '', 'look': 'plain'},
         {'type': 'text', 'heading': '', 'body': 'Without heading.', 'note': '', 'look': 'plain'},
-        {'type': 'quote', 'text': 'Quote text\n— Someone, Somewhere', 'size': 'auto'},
-        {'type': 'aside', 'text': 'Panel text\n— Rick Rubin, The Creative Act', 'look': 'panel', 'photo': '', 'tint': 'sand', 'face': 'bold'},
-        {'type': 'aside', 'text': 'Quiet one', 'look': 'quiet', 'photo': '', 'tint': 'auto', 'face': 'caps'},
-        {'type': 'aside', 'text': 'Photo panel', 'look': 'panel', 'photo': cover, 'tint': 'sand', 'face': 'book'},
+        {'type': 'quote', 'text': 'Quote text\n— Someone, Somewhere'},
+        {'type': 'aside', 'text': 'Panel text\n— Rick Rubin, The Creative Act', 'look': 'panel', 'photo': '', 'tint': 'sand'},
+        {'type': 'aside', 'text': 'Quiet one', 'look': 'quiet', 'photo': '', 'tint': 'auto'},
+        {'type': 'aside', 'text': 'Photo panel', 'look': 'panel', 'photo': cover, 'tint': 'sand', 'pos': 'top', 'ink': 'dark'},
         {'type': 'themes', 'heading': '', 'intro': '', 'finalTitle': 'Seventh', 'finalText': 'Close by.', 'finalPos': 'before', 't1': 'Theme one', 'd1': 'Detail one'},
         {'type': 'band', 'photo': cover, 'crop': '40,20,1.5', 'height': 'tall', 'blur': 'soft', 'alt': ''},
         {'type': 'band', 'photo': '', 'crop': '', 'height': 'medium', 'blur': 'none', 'alt': ''},
@@ -842,7 +861,7 @@ def check_owner_feedback(builder):
     def mutate(work, site):
         (work / 'content/sections.json').write_text(json.dumps(sections, ensure_ascii=False), encoding='utf-8')
         site.update({'portrait': cover, 'publish_ready': True, 'portrait_crop': '30,40,1.4', 'portrait_crop_m': '20,10,1',
-                     'hero_phone': 'top', 'hero_font': 'caps', 'hero_size': 'large'})
+                     'hero_phone': 'top'})
         data = json.loads((work / 'content/home_en.json').read_text(encoding='utf-8'))
         data['contact']['formNote'] = 'Please read the [Privacy Policy] first.'
         (work / 'content/home_en.json').write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
@@ -851,16 +870,17 @@ def check_owner_feedback(builder):
     with temporary:
         home = (work / '_site/index.html').read_text(encoding='utf-8')
     assert '<span class="q-by">— Someone, Somewhere</span>' in home and '<blockquote class="b b-quote pull"' in home, 'quote: signature on a smaller line of its own'
-    panel = re.search(r'<div class="b b-aside quote-panel"[^>]*data-face="bold"[^>]*>', home)
-    assert panel and 'data-tint="sand"' in panel.group(0) and '<span class="q-by">— Rick Rubin, The Creative Act</span>' in home, 'panel: tint, face and signature'
-    assert 'data-face="caps"' in re.search(r'<div class="b b-aside aside-quiet"[^>]*>', home).group(0), 'quiet phrase: face'
+    panel = re.search(r'<div class="b b-aside quote-panel"[^>]*data-tint="sand"[^>]*>', home)
+    assert panel and 'data-at' not in panel.group(0) and 'data-ink' not in panel.group(0) and '<span class="q-by">— Rick Rubin, The Creative Act</span>' in home, 'panel: tint and signature; no text position without a photo'
+    assert 'data-face' not in home, 'typography-v1: no choice of font for a phrase'
     photo_panel = re.search(r'<div class="b b-aside quote-panel"[^>]*>(?=<figure)', home)
     assert photo_panel and 'data-tint' not in photo_panel.group(0), 'a panel with a photo does not take a tint'
+    assert 'data-at="top"' in photo_panel.group(0) and 'data-ink="dark"' in photo_panel.group(0), 'a panel with a photo: where the text stands and its colour'
     assert home.index('class="theme theme-final"') < home.index('class="theme-grid"'), 'seventh theme can stand before the six'
     assert home.count('class="b b-band band-h-tall band-blur-soft"') == 1 and home.count('b-band band-h-medium') == 0, 'wide photo: shown with a photo, hidden without'
     assert 'transform:scale(1.5)' in home[home.index('b-band band-h-tall'):], 'wide photo: crop'
     assert re.search(r'<img[^>]*data-slot="1"[^>]*style="--hx:30%;--hy:40%;--hz:1.4;--mx:20%;--my:10%;--mz:1"', home), 'first-screen photo: crop for computer and phone'
-    assert '<section class="band band-deep hero" id="hero" data-font="caps" data-size="large" data-phone="top">' in home, 'first screen: font, size, phone layout'
+    assert '<section class="band band-deep hero" id="hero" data-phone="top">' in home and 'data-font=' not in home and 'data-size=' not in home, 'first screen: only the phone layout is a choice'
     assert '<a href="privacy/" data-privacy>Privacy Policy</a>' in home and 'id="privacy-dialog"' in home and '<!--@@' not in home, 'form note link and privacy dialog'
     assert 'class="qa-group"' not in home, 'without content/qa.json no questions are shown and nothing breaks'
     admin = (ROOT / 'admin/index.html').read_text(encoding='utf-8')
@@ -1031,83 +1051,78 @@ const d = require(process.argv[2]), assert = require('assert');
 d.S.schema = { page: { rich: JSON.parse(require('fs').readFileSync(process.argv[3], 'utf8')) } };
 const rt = (t, mode) => d.modelToMarkup(d.markupToModel(t, mode));
 for (const t of ['Just words', 'Two\n\nparagraphs', 'a\nb']) assert.strictEqual(rt(t, t.includes('\n\n') ? 'full' : 'inline'), t, 'a plain text is saved exactly as it was');
-const text = 'Hi [b]bold [i]both[/i][/b] [size=lg]big[/size] [font=lora]Lora[/font]\n\n[align=center][indent=2][color=blue]blue[/color] tail';
+const text = 'Hi [b]bold [i]both[/i][/b] [color=accent]blue[/color]\n\n[align=justify][indent=2][color=dark]dark[/color] tail';
 assert.strictEqual(rt(text, 'full'), text, 'a text with marks survives opening and saving');
 assert.ok(rt('x [color=zzz]y[/color]', 'inline').includes('\\[color=zzz]'), 'an unknown mark is kept as text');
+// typography-v1: old marks of size and font vanish when a text is opened and saved; old colours become the accent colour or vanish
+assert.strictEqual(rt('[font=lora][size=lg]old[/size][/font] [color=blue]b[/color] [color=gold]g[/color]', 'inline'), 'old [color=accent]b[/color] g', 'old size, font and colours are cleaned');
+assert.ok(rt('[size=huge]x', 'inline').includes('\\[size=huge]'), 'an unknown size is still plain text');
 const m = d.markupToModel('abcdef', 'inline');
 d.rtApply(m, 1, 4, { kind: 'style', key: 'b' }); assert.strictEqual(d.modelToMarkup(m), 'a[b]bcd[/b]ef');
 d.rtApply(m, 1, 4, { kind: 'style', key: 'b' }); assert.strictEqual(d.modelToMarkup(m), 'abcdef', 'the same button takes bold off again');
-d.rtApply(m, 2, 2, { kind: 'style', key: 'f', value: 'base' }); assert.strictEqual(d.modelToMarkup(m), '[font=base]abcdef[/font]', 'no selection: the whole text');
+d.rtApply(m, 2, 2, { kind: 'style', key: 'k', value: 'light' }); assert.strictEqual(d.modelToMarkup(m), '[color=light]abcdef[/color]', 'no selection: the whole text');
 const p = d.markupToModel('one\n\ntwo\n\nthree', 'full');
-d.rtApply(p, 4, 9, { kind: 'align', value: 'center' }); d.rtApply(p, 0, 0, { kind: 'indent', delta: 1 });
-assert.strictEqual(d.modelToMarkup(p), '[indent=1]one\n\n[align=center]two\n\n[align=center]three');
+d.rtApply(p, 4, 9, { kind: 'align', value: 'justify' }); d.rtApply(p, 0, 0, { kind: 'indent', delta: 1 });
+assert.strictEqual(d.modelToMarkup(p), '[indent=1]one\n\n[align=justify]two\n\n[align=justify]three', 'justify is a paragraph mark');
+assert.strictEqual(d.rtStateOf(p, 5, 6).a, 'justify');
+assert.ok(d.modelToHtml(p).includes('rc-a-justify'));
 d.rtApply(p, 0, 20, { kind: 'clear' }); assert.strictEqual(d.modelToMarkup(p), 'one\n\ntwo\n\nthree');
 assert.ok(d.modelToHtml(d.markupToModel('[b]<img src=x onerror=1>[/b]', 'inline')).includes('&lt;img'), 'the editor never turns a text into html');
-assert.strictEqual(d.richPlain('[b]Hi[/b] [color=blue]you[/color]'), 'Hi you');
+assert.strictEqual(d.richPlain('[b]Hi[/b] [color=blue]you[/color] [font=lora]x[/font]'), 'Hi you x');
 assert.strictEqual(d.blockPreview({ type: 'text', body: '[b]Short[/b] words' }), 'Short words', 'previews show words, not marks');
 console.log('rich model ok');
 """
 
 
 def check_rich_text(builder):
-    """richtext-v1: marks inside texts (bold, size, colour, font, alignment, indent). Safe HTML, no change for plain texts, fonts stored on the site."""
+    """richtext-v1 and typography-v1: marks inside texts (bold, italic, three colours, alignment with justify, indent). Safe HTML, no change for plain texts;
+    no size and no font marks any more, and old ones never show up as letters."""
     r = builder.rich_inline
     assert r('Plain & simple <b>') == 'Plain &amp; simple &lt;b&gt;', 'a text without marks is only escaped, as before'
     assert r('a [b]bold[/b] b') == 'a <span class="rc rc-b">bold</span> b'
-    assert r('[font=lora][size=lg]x[/size][/font]') == '<span class="rc rc-f-lora"><span class="rc rc-s-lg">x</span></span>'
+    assert r('[color=accent][i]x[/i][/color]') == '<span class="rc rc-c-accent"><span class="rc rc-i">x</span></span>'
     assert r('[b]open [i]both[/b] only i[/i]') == '<span class="rc rc-b">open <span class="rc rc-i">both</span></span><span class="rc rc-i"> only i</span>', 'crossed marks are repaired'
     assert r('[b]never closed') == '<span class="rc rc-b">never closed</span>' and r('stray [/b] close') == 'stray  close'
     assert '<span' not in r('[color=zzz]x [size=huge]y [font=comic]z [b=1]w'), 'unknown names stay plain text: no free styles'
+    assert r('[font=lora][size=lg]old[/size][/font] text') == 'old text', 'old font and size marks are skipped silently (no letters, no style)'
+    assert r('[font=opensans]a [color=blue]b[/color] [color=gold]c[/color][/font]') == 'a <span class="rc rc-c-accent">b</span> c', 'old colours: blue becomes the accent colour, the rest is dropped'
     assert '<script' not in r('[b]<script>alert(1)</script>[/b]') and '&lt;script&gt;' in r('[b]<script>[/b]'), 'html in a text is always escaped'
     assert r('\\[b] literal') == '[b] literal', 'an escaped bracket stays a bracket'
     assert builder.rich_plain('[b]Hi[/b] [color=blue]you[/color]') == 'Hi you'
-    out = builder.para_html('[align=center][indent=2]Centered\n\nPlain', 'x')
-    assert out == '<p class="x rc-a-center rc-in-2">Centered</p><p class="x">Plain</p>', out
+    out = builder.para_html('[align=center][indent=2]Centered\n\n[align=justify]Even\n\nPlain', 'x')
+    assert out == '<p class="x rc-a-center rc-in-2">Centered</p><p class="x rc-a-justify">Even</p><p class="x">Plain</p>', out
     assert builder.para_html('One\n\nTwo') == '<p>One</p><p>Two</p>'
     assert builder.quote_inner('Words\n[i]— Someone[/i]').endswith('<span class="q-by"><span class="rc rc-i">— Someone</span></span>'), 'a signature with marks is still a signature'
     assert 'rc-a-left' not in builder.rich_css(':is(.b)') and 'border-radius' not in builder.rich_css(':is(.b)')
+    assert 'rc-a-justify' in builder.rich_css(':is(.b)') and 'rc-s-' not in builder.rich_css(':is(.b)') and 'rc-f-' not in builder.rich_css(':is(.b)')
+    assert [c[0] for c in builder.RICH_COLORS] == ['dark', 'light', 'accent'], 'a small palette: dark, light, accent'
+    assert not hasattr(builder, 'http_get') and not hasattr(builder, 'build_rich_fonts'), 'nothing is downloaded at build time any more'
 
     sections = lambda body: {'sections': [{'id': 'marks', 'type': 'text', 'title': 'T', 'layout': 'column', 'blocks': [
-        {'type': 'text', 'heading': '[color=blue]Head[/color]', 'body': body, 'note': '', 'look': 'plain'}]}, {'id': 'contact', 'type': 'contact'}, {'id': 'qa', 'type': 'qa'}]}
-    calls = []
-    sheet = ('/* latin-ext */\n@font-face { font-family: \'Lora\'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(https://fonts.gstatic.com/s/lora/v1/ext.woff2) format(\'woff2\'); unicode-range: U+0100-02AF; }\n'
-             '/* cyrillic */\n@font-face { font-family: \'Lora\'; font-style: normal; font-weight: 400 700; src: url(https://fonts.gstatic.com/s/lora/v1/cyr.woff2) format(\'woff2\'); unicode-range: U+0400-045F; }\n'
-             '/* latin */\n@font-face { font-family: \'Lora\'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(https://fonts.gstatic.com/s/lora/v1/lat.woff2) format(\'woff2\'); unicode-range: U+0000-00FF; }\n')
+        {'type': 'text', 'heading': '[color=accent]Head[/color]', 'body': body, 'note': '', 'look': 'plain'}]}, {'id': 'contact', 'type': 'contact'}, {'id': 'qa', 'type': 'qa'}]}
 
-    def fake(url):
-        calls.append(url)
-        return sheet.encode() if 'googleapis' in url else b'wOF2fake'
-
-    def build(body, getter):
-        def mutate(work, site):
-            (work / 'content/sections.json').write_text(json.dumps(sections(body), ensure_ascii=False), encoding='utf-8')
-        saved = builder.http_get
-        builder.http_get = getter
-        try:
-            return build_fixture(builder, mutate, posts=False)
-        finally:
-            builder.http_get = saved
-
-    def never(url):
-        raise AssertionError('nothing is downloaded when no font is chosen')
-
-    temporary, work = build('Just words, [b]bold[/b] and [size=xl]large[/size].', never)
+    def mutate(work, site):
+        (work / 'content/sections.json').write_text(json.dumps(sections('Just words, [b]bold[/b], [font=lora][size=xl]old marks[/size][/font].\n\n[align=justify]Even.'), ensure_ascii=False), encoding='utf-8')
+    temporary, work = build_fixture(builder, mutate, posts=False)
     with temporary:
         home = (work / '_site/index.html').read_text(encoding='utf-8')
         css = (work / '_site/assets/site.css').read_text(encoding='utf-8')
-        assert 'class="rc rc-b"' in home and 'rc-s-xl' in home and '<h3><span class="rc rc-c-blue">Head</span></h3>' in home
-        assert 'rich-fonts.css' not in home and not (work / '_site/assets/fonts/rich').exists(), 'no chosen font: nothing is added'
-        assert '.rc-c-blue' in css and '--rc-blue:#245f9c' in css and '.band-deep, .band-teal { --rc-blue:#8dbdf0' in css, 'colours have a light and a dark set'
+        assert 'class="rc rc-b"' in home and 'rc-s-' not in home and 'rc-f-' not in home and '[font=' not in home and '[size=' not in home
+        assert '<h3><span class="rc rc-c-accent">Head</span></h3>' in home and 'class="rc-a-justify"' in home
+        assert '.rc-c-accent' in css and '--rc-accent:#245f9c' in css and '.band-deep, .band-teal {' in css and '--rc-accent:#8dbdf0' in css, 'colours have a light and a dark set'
+        assert 'p.rc-a-justify' in css and 'text-align:justify' in css
+        assert not (work / '_site/assets/fonts/rich').exists() and 'rich-fonts.css' not in home, 'no extra fonts exist'
         assert '@@RICH-CSS@@' not in home
         schema = json.loads((work / '_site/admin/schema.json').read_text(encoding='utf-8'))
         rich = schema['page']['rich']
-        assert {f[0] for f in rich['fonts']} >= {'base', 'serif', 'hand', 'lora'} and len(rich['fonts']) >= 9 and rich['sizes'] and rich['colors'] and '.rt-surface' in rich['css']
+        assert [c[0] for c in rich['colors']] == ['dark', 'light', 'accent'] and 'justify' in rich['aligns'] and 'fonts' not in rich and 'sizes' not in rich and '.rt-surface' in rich['css']
         body_field = [f for t in schema['page']['blockTypes'] if t['type'] == 'text' for f in t['fields'] if f['name'] == 'body'][0]
         assert body_field['rich'] == 'full'
         spec_file = work / 'rich-spec.json'
         spec_file.write_text(json.dumps(rich), encoding='utf-8')
         admin = (work / '_site/admin/index.html').read_text(encoding='utf-8')
         assert 'contenteditable' in admin and 'function richEditor' in admin and 'innerHTML = ' in admin
+        assert 'rtLoadFonts' not in admin and 'fonts.googleapis' not in admin, 'the dashboard loads no fonts from anywhere'
         node = shutil.which('node')
         if node:
             panel_script = [s for s in re.findall(r'<script>(.*?)</script>', admin, re.S) if len(s) > 400][-1]
@@ -1117,24 +1132,6 @@ def check_rich_text(builder):
             check.write_text(RICH_EDITOR_SCRIPT, encoding='utf-8')
             result = subprocess.run([node, str(check), str(module), str(spec_file)], capture_output=True, text=True)
             assert result.returncode == 0 and 'rich model ok' in result.stdout, f'rich text model: {(result.stderr or result.stdout)[:900]}'
-
-    temporary, work = build('Words in [font=lora]Lora[/font] and [font=serif]serif[/font].', fake)
-    with temporary:
-        home = (work / '_site/index.html').read_text(encoding='utf-8')
-        fonts_css = (work / '_site/assets/fonts/rich-fonts.css').read_text(encoding='utf-8')
-        assert 'href="assets/fonts/rich-fonts.css"' in home and 'fonts.googleapis' not in home and 'fonts.gstatic' not in home, 'visitors load the font from this site, not from Google'
-        assert (work / '_site/assets/fonts/rich/lora-normal-latin.woff2').exists() and (work / '_site/assets/fonts/rich/lora-normal-latin-ext.woff2').exists()
-        assert not list((work / '_site/assets/fonts/rich').glob('*cyrillic*')), 'only the subsets English text needs'
-        assert 'fonts.gstatic' not in fonts_css and 'url(rich/lora-normal-latin.woff2)' in fonts_css and fonts_css.count('@font-face') == 2
-        assert all(u.startswith('https://fonts.googleapis.com/') or u.startswith('https://fonts.gstatic.com/') for u in calls) and calls, 'downloads happen at build time only'
-
-    def broken(url):
-        raise OSError('no network')
-    temporary, work = build('A [font=lora]chosen font[/font].', broken)
-    with temporary:
-        home = (work / '_site/index.html').read_text(encoding='utf-8')
-        assert 'rc-f-lora' in home and 'rich-fonts.css' not in home, 'a failed download never stops the build: the text uses a similar system font'
-        assert 'font-family:"Lora",Georgia,serif' in (work / '_site/assets/site.css').read_text(encoding='utf-8')
 
 
 def check_seo_photos(builder):
@@ -1236,93 +1233,109 @@ def check_seo_photos(builder):
 
 
 def check_block_layout(builder):
-    """block-layout-v1: ширина, положение и выравнивание блоков «Текст» и «Цитата» это настройки блока (панель); текст в разделе по центру той же ширины, что цитата.
-    Страница своя: проверка не зависит от того, что владелица написала в content/sections.json."""
-    expected = {'width': ['auto', 'narrow', 'medium', 'wide', 'full'], 'position': ['auto', 'left', 'center', 'right'], 'align': ['auto', 'left', 'center', 'right']}
-    for kind in ('text', 'quote'):
-        fields = {f['name']: f for f in builder.BLOCK_TYPES[kind]['fields']}
-        for name, values in expected.items():
-            assert name in fields and fields[name]['type'] == 'select' and fields[name]['default'] == 'auto', f'{kind}: setting {name} (default: as the section says)'
-            assert [o[0] for o in fields[name]['options']] == values, f'{kind}: the choices of {name}'
-        assert builder.default_block(kind)['width'] == 'auto', 'a new block starts with no width of its own'
-    for kind in ('aside', 'photos', 'band', 'themes'):
-        assert not set(expected) & {f['name'] for f in builder.BLOCK_TYPES[kind]['fields']}, f'{kind}: has its own layout, no text settings'
+    """simple-blocks-v1: no per-block width, position, alignment or paragraph style (the section layout and the central typography decide);
+    the card of a block is short (rarely used choices are folded); a plate with a photograph has the position and colour of its text."""
+    schema = builder.page_schema()
+    for kind in ('text', 'quote', 'aside', 'photos', 'band', 'themes'):
+        names = {f['name'] for t in schema['blockTypes'] if t['type'] == kind for f in t['fields']}
+        assert not names & {'width', 'position', 'align', 'style', 'face', 'size'}, f'{kind}: the removed settings must not come back ({sorted(names)})'
+    text = {f['name']: f for t in schema['blockTypes'] if t['type'] == 'text' for f in t['fields']}
+    assert [n for n, f in text.items() if not f.get('advanced')] == ['heading', 'body'], 'a text block shows its heading and its text; the rest is folded'
+    assert text['note'].get('advanced') and text['look'].get('advanced')
+    aside = {f['name']: f for t in schema['blockTypes'] if t['type'] == 'aside' for f in t['fields']}
+    assert set(aside) == {'text', 'look', 'photo', 'tint', 'pos', 'ink'}, sorted(aside)
+    assert aside['pos']['showIf'] == {'look': ['panel'], 'photo': ['*']} and aside['ink']['showIf'] == {'look': ['panel'], 'photo': ['*']}, 'position and colour belong to a plate with a photograph'
+    assert [o[0] for o in aside['pos']['options']] == ['bottom', 'middle', 'top'] and [o[0] for o in aside['ink']['options']] == ['light', 'dark']
+    assert not any(o[0] == 'hand' for f in aside.values() if f.get('options') for o in f['options']), 'no handwriting'
+    css = (ROOT / 'templates/index.html').read_text(encoding='utf-8')
+    for gone in ('data-w=', 'data-pos=', 'data-al=', 'data-st=', 'block-layout-v1', 'text-styles-v1', 'data-face', '--hand'):
+        assert gone not in css, f'{gone} must be gone from the template'
+    assert '.quote-panel { width:fit-content; max-width:min(100%,34rem)' in css, 'the plate is as wide as its text, not as the column'
+    assert '.quote-panel[data-at="top"]' in css and '.quote-panel[data-at="middle"]' in css and '.quote-panel[data-ink="dark"]' in css
+    # an old text with the removed keys and old looks still builds; the keys are dropped, "hand" becomes the nearest look
+    block = builder.clean_block({'type': 'text', 'body': 'Hi', 'look': 'hand', 'style': '2', 'width': 'wide', 'align': 'right', 'position': 'right'}, [])
+    assert block['look'] == 'finale' and 'style' not in block and 'width' not in block and 'align' not in block
+    block = builder.clean_block({'type': 'aside', 'text': 'Hi', 'look': 'hand', 'face': 'caps'}, [])
+    assert block['look'] == 'quiet' and 'face' not in block
+    block = builder.clean_block({'type': 'aside', 'text': 'Hi', 'look': 'panel', 'pos': 'sideways', 'ink': 'pink'}, [])
+    assert block['pos'] == 'bottom' and block['ink'] == 'light', 'wrong choices fall back to the defaults'
+    admin = (ROOT / 'admin/index.html').read_text(encoding='utf-8')
+    for needle in ('class: \'adv\'', 'goesToRail', 'showIfOk', "vals.includes('*')"):
+        assert needle in admin, f'dashboard: {needle}'
 
-    def text(**extra):
-        return {'type': 'text', 'heading': '', 'body': 'Words.', 'note': '', 'look': 'plain', **extra}
-    data = {'sections': [
-        {'id': 'story', 'type': 'text', 'title': 'Story', 'layout': 'centered', 'blocks': [
-            text(), text(width='narrow', position='center', align='center'),
-            {'type': 'quote', 'text': 'A quote.', 'size': 'auto', 'width': 'wide', 'align': 'right'},
-            text(width='huge', position='sideways', align='justify'), text(look='lead', width='full', position='left')]},
-        {'id': 'contact', 'type': 'contact'}, {'id': 'qa', 'type': 'qa'}]}
 
-    def mutate(work, site):
-        (work / 'content/sections.json').write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
-    temporary, work = build_fixture(builder, mutate, posts=False)
+def check_nav_and_seo(builder):
+    """nav-v1: quick navigation at the top of the first screen (not on the photograph) and the buttons after the sessions; seo-v1: keywords and the preview of a link."""
+    def build(mutate_home=None, sections=None, **site_extra):
+        def mutate(work, site):
+            site.update({'brand': 'Sport Intuitive | Intuition and Self-Discovery for Athletes', 'publish_ready': True, **site_extra})
+            (work / 'content/sections.json').write_text(json.dumps(sections or sample_sections(builder), ensure_ascii=False), encoding='utf-8')
+            if mutate_home:
+                data = json.loads((work / 'content/home_en.json').read_text(encoding='utf-8'))
+                mutate_home(data)
+                (work / 'content/home_en.json').write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+        return build_fixture(builder, mutate, posts=False)
+
+    temporary, work = build()
     with temporary:
         home = (work / '_site/index.html').read_text(encoding='utf-8')
-        css = (work / '_site/assets/site.css').read_text(encoding='utf-8')
-        schema = json.loads((work / '_site/admin/schema.json').read_text(encoding='utf-8'))
-        story = section_html(home, 'story')
-        tag = lambda n: re.search(r'<(?:div|blockquote) class="b [^"]*" data-blk="1\.' + str(n) + r'"[^>]*>', story).group(0)
-        assert not re.search(r'data-(?:w|pos|al)=', tag(1)), 'no choice, no attributes: the block is as the section sets it'
-        assert 'data-w="narrow" data-pos="center" data-al="center"' in tag(2), 'the three choices of a text block'
-        assert tag(3).startswith('<blockquote class="b b-quote pull"') and 'data-w="wide"' in tag(3) and 'data-al="right"' in tag(3) and 'data-pos' not in tag(3), 'the choices of a quote'
-        assert not re.search(r'data-(?:w|pos|al)=', tag(4)), 'a value the dashboard does not offer falls back to the default and never breaks the page'
-        assert 'data-w="full"' in tag(5) and 'data-pos="left"' in tag(5), 'a lead text takes the choices too'
-        assert 'block-layout-v1' in css and '.sec-centered .b-text p { max-width:none; }' in css, 'text in a centered section is as wide as the quote'
-        for rule in ('[data-w="narrow"]', '[data-w="medium"]', '[data-w="wide"]', '[data-w="full"]', '[data-pos="left"]', '[data-pos="center"]', '[data-pos="right"]', '[data-al="left"]', '[data-al="center"]', '[data-al="right"]'):
-            assert '.sec .blocks > .b' + rule in css, f'css for {rule}'
-        assert css.index('block-layout-v1') > css.index('.sec:not(.sec-centered) .b-text:not(.b-dropcap) p'), 'the layout rules come after the reading-text rules, so they win'
-        assert 'max-width:none' in re.search(r'\.pull \{([^}]*)\}', css).group(1), 'a quote has no limit of its own: the column is its width'
-        for kind in ('text', 'quote'):
-            fields = {f['name']: f for t in schema['page']['blockTypes'] if t['type'] == kind for f in t['fields']}
-            assert all(name in fields for name in expected), f'the dashboard form of {kind} has the three settings'
+        nav = re.search(r'<header class="hero-nav">.*?</header>', home, re.S).group(0)
+        assert home.index('<header class="hero-nav">') > home.index('class="hero-side"') and home.index('<header class="hero-nav">') < home.index('<div class="hero-quote">'), 'the menu stands above the quotation, in the text half'
+        assert home.index('<figure class="photo hero-photo">') < home.index('<header class="hero-nav">') and '</figure>' in home[home.index('<figure class="photo hero-photo">'):home.index('<header class="hero-nav">')], 'the menu is not inside the photograph'
+        assert '<a class="nav-brand" href="#top">Sport Intuitive</a>' in nav, 'the name before a vertical bar'
+        assert re.findall(r'href="#(\w+)"', nav) == ['top', 'intro', 'sessions', 'change', 'about', 'contact'], 'Sessions with its three sections, then My Story and Write to Me'
+        for text in ('>Sessions</button>', '>Intuition in sport</a>', '>Intuition session</a>', '>Reflection session</a>', '>My Story</a>', '>Write to Me</a>', '>Menu</button>'):
+            assert text in nav, f'menu text {text}'
+        assert 'aria-haspopup="true"' in nav and 'aria-expanded="false"' in nav and 'aria-label="Main"' in nav
+        for sid in ('intro', 'sessions', 'change', 'about', 'contact'):
+            assert f'id="{sid}"' in home, f'the target {sid} exists'
+        ctas = re.findall(r'<div class="sec-cta" data-cta="(\w+)"><a class="button button-primary" href="#contact">Arrange an introductory conversation</a></div>', home)
+        assert ctas == ['sessions', 'change'], 'one button after each of the two sessions'
+        sessions = section_html(home, 'sessions')
+        assert sessions.index('class="b b-themes themes"') < sessions.index('class="sec-cta"'), 'the button follows the description of the session'
+        assert 'sec-cta' not in section_html(home, 'about') and 'sec-cta' not in section_html(home, 'intro')
+        assert 'nav-toggle' in home and "navBox.addEventListener('click'" in home, 'the menu button and its script'
+
+    # labels are the owner's; an absent section leaves its item out; no form: no link to it, the buttons use the email or disappear
+    sections = {'sections': [s for s in sample_sections(builder)['sections'] if s['id'] != 'about']}
+    temporary, work = build(lambda d: d['nav'].update({'write': 'Contact me', 'cta': 'Book a call'}), sections, contact_form_enabled=False, email='me@example.org')
+    with temporary:
+        home = (work / '_site/index.html').read_text(encoding='utf-8')
+        nav = re.search(r'<header class="hero-nav">.*?</header>', home, re.S).group(0)
+        assert '#about' not in nav and '#contact' not in nav and 'Contact me' not in nav, 'no section, no menu item'
+        assert re.findall(r'<a class="button button-primary" href="(mailto:[^"]+)">Book a call</a>', home) and home.count('data-cta=') == 2, 'without the form the buttons write an email'
+    temporary, work = build(contact_form_enabled=False, email='')
+    with temporary:
+        home = (work / '_site/index.html').read_text(encoding='utf-8')
+        assert 'data-cta=' not in home, 'a button that leads nowhere is not drawn'
+
+    # seo-v1
+    def seo(d):
+        d['meta'].update({'title': 'Intuition coaching', 'description': 'A calm place.', 'keywords': 'intuition, sport ; reflection\nsessions', 'og_title': 'Share title', 'og_description': 'Share text'})
+        d['meta_notes'].update({'title': 'Notes on intuition', 'description': 'Short reflections.', 'keywords': 'notes, writing'})
+    temporary, work = build(seo)
+    with temporary:
+        home = (work / '_site/index.html').read_text(encoding='utf-8')
+        assert '<meta name="keywords" content="intuition, sport, reflection, sessions">' in home
+        assert '<meta property="og:title" content="Share title">' in home and '<meta property="og:description" content="Share text">' in home
+        assert '<meta name="twitter:title" content="Share title">' in home and '<meta name="description" content="A calm place.">' in home
+        assert re.search(r'"meta\.ogTitle":\s*"Share title"', home), 'the script keeps the same preview text'
+        archive = (work / '_site/en/articles/index.html').read_text(encoding='utf-8')
+        assert '<title>Notes on intuition' in archive and '<meta name="description" content="Short reflections.">' in archive and '<meta name="keywords" content="notes, writing">' in archive
+    temporary, work = build(lambda d: d['meta'].update({'title': 'Plain', 'description': 'Plain text.'}))
+    with temporary:
+        home = (work / '_site/index.html').read_text(encoding='utf-8')
+        assert 'name="keywords"' not in home, 'no keywords, no tag'
+        assert re.search(r'<meta property="og:title" content="Plain — Sport Intuitive', home) and '<meta property="og:description" content="Plain text.">' in home, 'empty preview fields follow the page title and description'
+        archive = (work / '_site/en/articles/index.html').read_text(encoding='utf-8')
+        assert 'name="keywords"' not in archive
 
 
 def check_text_styles(builder):
-    """text-styles-v1: «Стиль абзацев» это настройка блока «Текст» и «Цитата»; стили 1–4 одинаковы в любом разделе.
-    Страница своя: проверка не зависит от того, что владелица написала в content/sections.json."""
-    values = ['auto', '1', '2', '3', '4']
-    for kind in ('text', 'quote'):
-        fields = {f['name']: f for f in builder.BLOCK_TYPES[kind]['fields']}
-        assert 'style' in fields and fields['style']['type'] == 'select' and fields['style']['default'] == 'auto', f'{kind}: style setting'
-        assert [o[0] for o in fields['style']['options']] == values, f'{kind}: the presets'
-        assert builder.default_block(kind)['style'] == 'auto', 'a new block keeps the look of its section'
-    for kind in ('aside', 'photos', 'band', 'themes'):
-        assert 'style' not in {f['name'] for f in builder.BLOCK_TYPES[kind]['fields']}, f'{kind}: no text presets'
-
-    def text(**extra):
-        return {'type': 'text', 'heading': '', 'body': 'Words.', 'note': '', 'look': 'plain', **extra}
-    data = {'sections': [
-        {'id': 'story', 'type': 'text', 'title': 'Story', 'layout': 'centered', 'blocks': [
-            text(), text(style='1'), {'type': 'quote', 'text': 'A quote.', 'size': 'auto', 'style': '1'},
-            {'type': 'quote', 'text': 'Another.', 'size': 'auto', 'style': '3'}, text(style='9')]},
-        {'id': 'contact', 'type': 'contact'}, {'id': 'qa', 'type': 'qa'}]}
-
-    def mutate(work, site):
-        (work / 'content/sections.json').write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
-    temporary, work = build_fixture(builder, mutate, posts=False)
-    with temporary:
-        home = (work / '_site/index.html').read_text(encoding='utf-8')
-        css = (work / '_site/assets/site.css').read_text(encoding='utf-8')
-        schema = json.loads((work / '_site/admin/schema.json').read_text(encoding='utf-8'))
-        story = section_html(home, 'story')
-        tag = lambda n: re.search(r'<(?:div|blockquote) class="b [^"]*" data-blk="1\.' + str(n) + r'"[^>]*>', story).group(0)
-        assert 'data-st' not in tag(1), 'no choice, no attribute'
-        assert 'data-st="1"' in tag(2), 'a text block takes the preset'
-        assert tag(3).startswith('<blockquote class="b b-quote pull') and 'data-st="1"' in tag(3), 'a quote takes the preset too: it can look like the main text'
-        assert 'data-st="3"' in tag(4), 'preset 3'
-        assert 'data-st' not in tag(5), 'a preset the dashboard does not offer is ignored'
-        assert 'text-styles-v1' in css
-        for n in '1234':
-            assert f'.sec .blocks > .b[data-st="{n}"] p' in css, f'css of preset {n}'
-        assert '.sec .blocks > .b[data-st="1"], .sec .blocks > .b[data-st="1"] p { font:var(--type-read)' in css, 'style 1 is the main text of the site'
-        assert css.index('text-styles-v1') > css.index('.sec:not(.sec-centered) .b-text:not(.b-dropcap) p'), 'the presets come after the section rules, so they win'
-        for kind in ('text', 'quote'):
-            fields = {f['name']: f for t in schema['page']['blockTypes'] if t['type'] == kind for f in t['fields']}
-            assert 'style' in fields, f'the dashboard form of {kind} has the presets'
+    """The central typography is the only place of sizes: no preset, no size in a block."""
+    assert not hasattr(builder, 'BLOCK_LAYOUT_FIELDS') and not hasattr(builder, 'QUOTE_SIZES') and not hasattr(builder, 'HERO_FONTS') and not hasattr(builder, 'ASIDE_FACES')
+    sizes = (ROOT / 'fonts/fonts.css').read_text(encoding='utf-8')
+    assert sizes.count('typography-v1') == 1 and sizes.rstrip().endswith('}')
 
 
 def check_admin_look():
@@ -1331,12 +1344,12 @@ def check_admin_look():
     assert 'docs-look-v1' in admin and '--blue:#0b57d0' in admin and '--bg:#f9fbfd' in admin, 'palette: blue accent on a cool light background'
     assert 'backdrop-filter' not in admin, 'dashboard: no blur effects'
     assert '.tabs{display:flex' in admin and 'border-radius:999px' in admin, 'tabs: a pill bar, like the toolbar in Docs'
-    for tab in ('photos', 'texts', 'privacy', 'requests', 'settings'):
+    for tab in ('photos', 'texts', 'seo', 'privacy', 'requests', 'settings'):
         assert f'.tabs [data-tab={tab}]{{--ic:url(' in admin, f'tab icon: {tab}'
     assert '.brand::before' in admin and 'rel="icon"' in admin and 'name="theme-color"' in admin, 'brand mark and favicon'
     assert '.save{position:fixed' in admin and 'border-radius:28px' in admin, 'the save bar is a floating rounded bar'
     assert 'button.btn{' in admin or 'button.btn,' in admin, 'filled pill buttons'
-    assert admin.count('fonts.googleapis') == 1, 'only the rich-text editor loads web fonts'
+    assert 'fonts.googleapis' not in admin, 'the dashboard loads no web font from a third party'
 
 
 def main():
@@ -1362,6 +1375,7 @@ def main():
     check_rich_text(builder)
     check_seo_photos(builder)
     check_block_layout(builder)
+    check_nav_and_seo(builder)
     check_text_styles(builder)
     check_admin_look()
 
