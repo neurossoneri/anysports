@@ -93,7 +93,7 @@ def check_static(builder, destination):
 
     # one language, no top bar, favicon stays
     assert 'id="language"' not in home and '<header class="site-header">' not in home and 'langSelect' not in home, 'language switch / top bar must stay removed'
-    assert 'rel="icon"' in home and 'data:image/svg+xml' in home, 'the favicon stays'
+    assert 'rel="icon"' in home and 'assets/brand/favicon-32.png' in home and 'rel="apple-touch-icon"' in home and 'data:image/svg+xml' not in home.split('</head>')[0], 'the favicon is the logo (icons-v1)'
 
     # hero: photograph on the left, text on the right
     assert home.index('<figure class="photo hero-photo">') < home.index('<div class="hero-quote">'), 'hero: photograph first, quotation second'
@@ -153,7 +153,7 @@ def check_privacy(destination):
     assert '{{' not in page, 'unresolved placeholder in the privacy notice'
     assert 'Google Fonts' not in page and 'fonts.googleapis' not in page, 'fonts are self-hosted: no font provider is named'
     assert 'stored on this website' in page, 'the notice says where the fonts come from'
-    assert 'rel="icon"' in page and 'viewBox="0 0 48 48"' in page, 'privacy page keeps the logo and favicon'
+    assert 'rel="icon"' in page and 'class="brand-logo"' in page and 'assets/brand/favicon-32.png' in page, 'privacy page keeps the logo and favicon'
 
 
 def check_integrity(builder):
@@ -185,6 +185,27 @@ def check_integrity(builder):
         group, key = dotted.split('.')
         assert data[group][key].strip(), f'{dotted} must not be blank'
     assert 'fork' not in data and 'check' not in data and 'invite' not in data and 'why' not in data, 'removed blocks must stay removed'
+
+
+def check_brand_icons(destination):
+    """icons-v1: the logo in the top bar and the icons of the browser tab (site, notes pages, privacy page and dashboard)."""
+    brand = destination / 'assets/brand'
+    for name in ('logo-light.png', 'logo-green.png', 'favicon-32.png', 'icon-192.png', 'apple-touch-icon.png'):
+        data = (brand / name).read_bytes()
+        assert data[:8] == b'\x89PNG\r\n\x1a\n' and len(data) > 500, f'{name} is a PNG'
+    ico = (destination / 'favicon.ico').read_bytes()
+    assert ico[:4] == b'\x00\x00\x01\x00' and (brand / 'favicon.ico').read_bytes() == ico, 'favicon.ico lies in the root of the site'
+    home = (destination / 'index.html').read_text(encoding='utf-8')
+    for href in re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"', home) + re.findall(r'<img class="nav-logo" src="([^"]+)"', home):
+        assert (destination / href).is_file(), f'{href} exists'
+    assert len(re.findall(r'<link rel="(?:icon|apple-touch-icon)"', home)) == 4
+    for page in ('privacy/index.html', 'en/articles/index.html'):
+        text = (destination / page).read_text(encoding='utf-8')
+        assert text.count('<link rel="icon"') == 3 and 'rel="apple-touch-icon"' in text and 'assets/brand/logo-light.png' in text, f'{page}: icons and logo'
+        assert text.index('<base href') < text.index('assets/brand/favicon-32.png'), f'{page}: icon links come after <base>, so they resolve from the root'
+    admin = (destination / 'admin/index.html').read_text(encoding='utf-8')
+    assert '../assets/brand/favicon-32.png' in admin and '../favicon.ico' in admin and 'rel="apple-touch-icon"' in admin and '../assets/brand/logo-green.png' in admin, 'dashboard: tab icon and logo'
+    assert 'noindex' in admin
 
 
 def check_fonts(destination):
@@ -606,6 +627,7 @@ def build_fixture(builder, mutate, posts):
     shutil.copytree(ROOT / 'content', work / 'content')
     shutil.copytree(ROOT / 'admin', work / 'admin')
     shutil.copytree(ROOT / 'fonts', work / 'fonts')
+    shutil.copytree(ROOT / 'brand', work / 'brand')
     shutil.copy(ROOT / '.pages.yml', work / '.pages.yml')
     (work / 'media').mkdir()
     (work / 'media/test-cover.webp').write_bytes(b'fake image bytes')
@@ -1282,7 +1304,7 @@ def check_nav_and_seo(builder):
         nav = re.search(r'<header class="hero-nav">.*?</header>', home, re.S).group(0)
         assert home.index('<header class="hero-nav">') > home.index('class="hero-side"') and home.index('<header class="hero-nav">') < home.index('<div class="hero-quote">'), 'the menu stands above the quotation, in the text half'
         assert home.index('<figure class="photo hero-photo">') < home.index('<header class="hero-nav">') and '</figure>' in home[home.index('<figure class="photo hero-photo">'):home.index('<header class="hero-nav">')], 'the menu is not inside the photograph'
-        assert '<a class="nav-brand" href="#top">Sport Intuitive</a>' in nav, 'the name before a vertical bar'
+        assert re.search(r'<a class="nav-brand" href="#top"><img class="nav-logo" src="assets/brand/logo-light.png" alt="" width="25" height="40" decoding="async"><span>Sport Intuitive</span></a>', nav), 'the logo and the name before a vertical bar'
         assert re.findall(r'href="#(\w+)"', nav) == ['top', 'intro', 'sessions', 'change', 'about', 'contact'], 'Sessions with its three sections, then My Story and Write to Me'
         for text in ('>Sessions</button>', '>Intuition in sport</a>', '>Intuition session</a>', '>Reflection session</a>', '>My Story</a>', '>Write to Me</a>', '>Menu</button>'):
             assert text in nav, f'menu text {text}'
@@ -1360,6 +1382,7 @@ def main():
     check_privacy(ROOT / '_site')
     check_brand_and_dashboard(builder, ROOT / '_site')
     check_fonts(ROOT / '_site')
+    check_brand_icons(ROOT / '_site')
     check_questions(ROOT / '_site')
     check_scripts(ROOT / '_site')
     check_photo_numbers(ROOT / '_site')
@@ -1410,7 +1433,7 @@ def main():
         assert 'https://demo.github.io/athlete-support/' in home and 'index,follow' in home
         assert 'application/ld+json' in home and 'og:image' in home
         assert 'Testing heading' in article and '<script>alert(1)</script>' not in article
-        assert '<base href="../../../">' in article and 'rel="icon"' in article and 'scroll-progress' in article and 'viewBox="0 0 48 48"' in article
+        assert '<base href="../../../">' in article and 'rel="icon"' in article and 'scroll-progress' in article and 'class="brand-logo"' in article
         assert 'https://demo.github.io/athlete-support/en/articles/sample/' in article
         assert 'assets/fonts/fonts.css' in article and 'fonts.googleapis' not in article and (work / '_site/assets/fonts/fonts.css').exists(), 'article pages use the self-hosted fonts'
         assert 'href="en/articles/sample/#content"' in article, 'with <base>, the skip link must point back at the article itself'

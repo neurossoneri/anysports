@@ -124,8 +124,10 @@ HIDE_WHEN_EMPTY = ('portrait',)
 
 QA_FILE = 'content/qa.json'   # questions and answers: categories with their questions (edited in the dashboard)
 BRAND_DEFAULT = 'Sport Intuitive'
-# The logo (also the favicon design) for article pages. The home page has no top bar any more.
-BRAND_MARK_SVG = '''<svg viewBox="0 0 48 48" width="35" height="35" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect width="48" height="14" fill="#cfe0f5"/><rect y="14" width="48" height="10" fill="#dce8f8"/><rect y="24" width="48" height="8" fill="#e8ecf9"/><circle cx="37" cy="11" r="4.6" fill="#fff" opacity=".85"/><path d="M-2 31 13 12l8 9 8-12 21 22z" fill="#aab9e4"/><path d="M9.7 16 13 12l3.6 4-1.8-1.1-1.6 1.7-1.6-1.7zM25.9 13.6 29 9l4.6 4.6-2.3-1.2-2.1 2-1.6-1.9z" fill="#fff" opacity=".93"/><path d="M-2 31v-4l8-5 9 9zM19 31l11-9 10 6 10-4v7z" fill="#7f9fd3"/><rect y="31" width="48" height="17" fill="#86c4bc"/><rect y="31" width="48" height="6" fill="#c3e2e0" opacity=".55"/><path d="M12 34.5h9M27 37.5h11M8 40h7" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".6"/><path d="M-2 48v-8c8-4 15-1 22 3 8 4 18 3 30-2v7z" fill="#8ec99b"/><path d="M14 48c10-3 22-2 36-7v7z" fill="#64aa8b"/><path d="M36 46.5l-.6-4.2M39 46.5l.3-5M42 46.5l1.3-4" stroke="#4f9a7a" stroke-width="1" stroke-linecap="round" fill="none"/></svg>'''
+# icons-v1: the logo (a monogram S and I) for the pages with a top bar; the light one stands on the dark bar. Files live in brand/ and are copied to assets/brand/.
+BRAND_LOGO = 'assets/brand/logo-light.png'
+BRAND_MARK_HTML = f'<img class="brand-logo" src="{BRAND_LOGO}" alt="" width="20" height="32" decoding="async">'
+BRAND_FILES = ('logo-light.png', 'logo-green.png', 'favicon-32.png', 'icon-192.png', 'apple-touch-icon.png', 'favicon.ico')
 # Dashboard: which page section a group of copy lives in (for the "show on the site" link).
 SECTION_ANCHORS = {'hero': 'hero', 'contact': 'contact', 'qa': 'qa', 'free': 'free', 'notes': 'notes'}
 # Copy that must never be blank (tests check it; the dashboard enforces it before saving).
@@ -1197,7 +1199,8 @@ def nav_html(page, copy, site):
     items += ''.join(f'<li><a class="nav-link" href="#{sid}">{label(key)}</a></li>' for sid, key in links)
     menu = (f'<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">{label("nav.menu")}</button>'
             f'<nav class="site-nav" id="site-nav" aria-label="Main"><ul>{items}</ul></nav>') if items else ''
-    return f'<header class="hero-nav"><a class="nav-brand" href="#top">{esc(brand_short(site))}</a>{menu}</header>'
+    logo = f'<img class="nav-logo" src="{BRAND_LOGO}" alt="" width="25" height="40" decoding="async">'
+    return f'<header class="hero-nav"><a class="nav-brand" href="#top">{logo}<span>{esc(brand_short(site))}</span></a>{menu}</header>'
 
 
 def load_qa():
@@ -1358,6 +1361,18 @@ def build_home(site, posts, public_url, ready):
     (OUT / 'assets/site.css').write_text(css + '\n', encoding='utf-8')
 
 
+def build_brand():
+    """Copy the logo and the icons (brand/) to assets/brand/; favicon.ico also goes to the root of the site, where browsers look for it by default."""
+    source = ROOT / 'brand'
+    missing = [name for name in BRAND_FILES if not (source / name).is_file()]
+    if missing:
+        raise RuntimeError(f'brand/ lacks: {", ".join(missing)}')
+    (OUT / 'assets/brand').mkdir(parents=True, exist_ok=True)
+    for name in BRAND_FILES:
+        shutil.copy2(source / name, OUT / 'assets/brand' / name)
+    shutil.copy2(source / 'favicon.ico', OUT / 'favicon.ico')
+
+
 def build_fonts():
     """Copy the self-hosted fonts next to the site (assets/fonts/): no request to any font provider."""
     source = ROOT / 'fonts'
@@ -1367,10 +1382,10 @@ def build_fonts():
 
 
 def site_chrome():
-    """Logo and favicon for article pages: the favicon comes from the home template, the logo from BRAND_MARK_SVG."""
+    """Logo and icons for article pages: the icon links come from the home template, the logo from BRAND_MARK_HTML."""
     tpl = (ROOT / 'templates/index.html').read_text(encoding='utf-8')
-    icon = re.search(r'<link rel="icon"[^>]*>', tpl)
-    return {'brand_html': BRAND_MARK_SVG, 'favicon_html': icon.group(0) if icon else ''}
+    icons = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>', tpl)
+    return {'brand_html': BRAND_MARK_HTML, 'favicon_html': ''.join(icons)}
 
 
 def article_shell(*, title, description, lang, css_prefix, body, public_url, ready, author, brand, image='', date='', kind='article', brand_html='S', favicon_html='', keywords=''):
@@ -1632,6 +1647,7 @@ def main():
     copy_media()
     build_home(site, posts, public_url, ready)
     build_fonts()
+    build_brand()
     build_articles(site, posts, public_url, ready)
     has_privacy = privacy_page(site, public_url, ready)
     has_admin = build_admin(site)
