@@ -127,9 +127,8 @@
 
     /* ---------- Photographs: square frames, cold grading ---------- */
     .photo { position:relative; overflow:hidden; isolation:isolate; background:linear-gradient(135deg,#0f3148,#1b4d63 55%,#1d5f5b); }
-    .photo > img { position:absolute; inset:0; opacity:0; transition:opacity 1.2s var(--ease); }
-    .photo.has-photo > img { opacity:1; }
-    .photo.has-photo .ph { display:none; }
+    .photo > img { position:absolute; inset:0; }   /* contact-cta-v1: a photograph is visible from the start (no script, no scrolling needed) */
+    .photo.photo-failed > img { visibility:hidden; }
     .slot-badge { position:absolute; left:12px; top:12px; z-index:30; padding:8px 15px; border-radius:var(--r-pill); background:#ffd23f; color:#111; font:800 .95rem/1 system-ui,sans-serif; letter-spacing:.02em; box-shadow:0 10px 22px -8px rgba(0,0,0,.55); pointer-events:none; }
     .show-slots .photo { outline:3px dashed #ffd23f; outline-offset:-3px; }
     .ph { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:10px; padding:24px; text-align:center; color:var(--blue-hi); font-size:.82rem; font-weight:600; opacity:.85; }
@@ -527,8 +526,22 @@
       .nav-sub-btn { cursor:default; }
       .nav-sub-btn::after { display:none; }
     }
-    .sec-cta { margin-top:clamp(36px,5vw,64px); display:flex; }
+    /* contact-cta-v1 */
+    .sec-cta { margin-top:clamp(44px,6vw,80px); display:flex; }
     .sec-centered .sec-cta { justify-content:center; }
+    /* contact-cta-v1: the invitation is the most visible button of the page: large, and in a palette that stands out from the band behind it */
+    .button-cta { min-height:72px; min-width:min(100%,460px); padding:20px clamp(28px,5vw,60px); font-size:clamp(17px,calc(14px + 0.5vw),20px); font-weight:700; letter-spacing:.01em; }
+    .band-sand .button-cta, .band-dune .button-cta { color:#f4efe2; background:linear-gradient(110deg,#0c2a3d,#164a63 55%,#1d5f5b); box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 22px 38px -18px rgba(6,18,30,.75),0 8px 16px -8px rgba(6,18,30,.4); }
+    .band-teal .button-cta, .band-deep .button-cta { color:#0c2a3d; background:linear-gradient(110deg,#f3ead7,#e5dac4); border-color:rgba(255,255,255,.5); box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 22px 38px -18px rgba(0,0,0,.7),0 0 0 6px rgba(229,218,196,.12); }
+    @media (max-width:560px) { .sec-cta { display:block; } .button-cta { width:100%; min-width:0; } }
+    /* contact-cta-v1: the last list of the menu opens to the left, so it never leaves the screen */
+    @media (min-width:901px) { .site-nav > ul > li.has-sub:last-child > .nav-sub { left:auto; right:-14px; } }
+    /* contact-cta-v1: floating "Back to top" */
+    .to-top { position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom)); z-index:120; display:grid; place-items:center; width:52px; height:52px; border-radius:var(--r-pill); color:#fff; border:1px solid rgba(255,255,255,.35); background:linear-gradient(110deg,#2b66ab,#2a8f86 60%,#2f9a7e); box-shadow:var(--float-hi); opacity:0; visibility:hidden; transform:translateY(12px); transition:opacity .3s var(--ease),transform .3s var(--ease),visibility 0s .3s; }
+    .to-top.show { opacity:1; visibility:visible; transform:none; transition-delay:0s; }
+    .to-top:hover { filter:brightness(1.08); }
+    .to-top svg { width:22px; height:22px; }
+    @media (prefers-reduced-motion:reduce) { .to-top { transition:none; } }
     /* Плашка с фото: где стоит текст (data-at) и какого он цвета (data-ink). Затемнение или осветление идёт с той стороны, где текст. */
     .quote-panel:has(.quote-bg) { --veil:rgba(6,18,30,.74); --veil-0:rgba(6,18,30,0); }
     .quote-panel[data-ink="dark"] { --veil:rgba(244,247,250,.84); --veil-0:rgba(244,247,250,0); }
@@ -619,6 +632,8 @@
   </main>
 
   <footer class="site-footer after-teal"><div class="container footer-inner"><p>© <span id="year">2026</span> <span data-i18n="footerName"></span> · <span data-i18n="footer.line"></span></p><div class="footer-links"><a href="privacy/" data-privacy data-i18n="privacyFooter"></a><a href="#top" data-i18n="backToTop"></a></div></div><div class="container"><p class="footer-privacy" data-i18n="footer.privacy"></p></div></footer>
+
+  <a class="to-top" id="to-top" href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg><span class="sr-only" data-i18n="backToTop"></span></a>
 
 
   <!--@@PRIVACY@@-->
@@ -741,29 +756,38 @@
       }));
     }
 
-    /* ---------- Photos: placeholders stay until a real image loads ---------- */
+    /* ---------- Photos: visible from the start; only a file that cannot be loaded is hidden (contact-cta-v1) ---------- */
     $$('.photo').forEach(frame => {
       const image = $('img', frame);
       if (!image || !image.getAttribute('src')) return;
-      const loaded = () => { if (image.naturalWidth > 0) frame.classList.add('has-photo'); };
-      image.addEventListener('load', loaded);
-      image.addEventListener('error', () => frame.classList.remove('has-photo'));
-      if (image.complete) loaded();
+      const failed = () => frame.classList.add('photo-failed');
+      image.addEventListener('error', failed);
+      if (image.complete && image.naturalWidth === 0) failed();
     });
+
+    /* ---------- Floating "Back to top": appears after the first screen (contact-cta-v1) ---------- */
+    const toTop = $('#to-top');
+    if (toTop) {
+      const syncToTop = () => toTop.classList.toggle('show', scrollY > Math.max(480, innerHeight * 0.7));
+      addEventListener('scroll', syncToTop, { passive: true });
+      syncToTop();
+    }
 
     /* ---------- Quick navigation: the menu button (phones) and the Sessions list ---------- */
     const navBox = $('.hero-nav');
     if (navBox) {
-      const menuButton = $('.nav-toggle', navBox), subButton = $('.nav-sub-btn', navBox), subItem = subButton && subButton.closest('.has-sub');
+      const menuButton = $('.nav-toggle', navBox), subs = $$('.has-sub', navBox);   /* contact-cta-v1: Sessions and Contact are both lists */
+      const subBtn = item => $('.nav-sub-btn', item);
+      const closeSubs = keep => subs.forEach(item => { if (item === keep) return; item.classList.remove('open'); subBtn(item).setAttribute('aria-expanded', 'false'); });
       const closeNav = () => {
         navBox.classList.remove('open'); if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
-        if (subItem) { subItem.classList.remove('open'); subButton.setAttribute('aria-expanded', 'false'); }
+        closeSubs(null);
       };
       if (menuButton) menuButton.addEventListener('click', () => { const open = !navBox.classList.contains('open'); closeNav(); if (open) { navBox.classList.add('open'); menuButton.setAttribute('aria-expanded', 'true'); } });
-      if (subButton) subButton.addEventListener('click', () => { const open = !subItem.classList.contains('open'); subItem.classList.toggle('open', open); subButton.setAttribute('aria-expanded', String(open)); });
+      subs.forEach(item => subBtn(item).addEventListener('click', () => { const open = !item.classList.contains('open'); closeSubs(item); item.classList.toggle('open', open); subBtn(item).setAttribute('aria-expanded', String(open)); }));
       navBox.addEventListener('click', event => { if (event.target.closest('a[href^="#"]')) closeNav(); });
       document.addEventListener('click', event => { if (!navBox.contains(event.target)) closeNav(); });
-      document.addEventListener('keydown', event => { if (event.key === 'Escape') { const was = navBox.classList.contains('open') || (subItem && subItem.classList.contains('open')); closeNav(); if (was) (subItem && subItem.contains(document.activeElement) ? subButton : menuButton || subButton).focus(); } });
+      document.addEventListener('keydown', event => { if (event.key === 'Escape') { const was = navBox.classList.contains('open') || subs.some(item => item.classList.contains('open')); const inSub = subs.find(item => item.contains(document.activeElement)); closeNav(); if (was) (inSub ? subBtn(inSub) : menuButton || (subs[0] && subBtn(subs[0]))).focus(); } });
     }
 
     /* ---------- Jumping between sections ---------- */

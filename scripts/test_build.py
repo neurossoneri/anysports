@@ -127,7 +127,7 @@ def check_static(builder, destination):
 
     assert 'id="contact-form"' in home and 'name="_gotcha"' in home
     assert 'id="close-page"' not in home and 'farewell' not in home, 'no forced choice and no farewell dialog'
-    assert 'id="to-top"' not in home and 'class="scroll-progress"' in home, 'no up button, but the progress line stays'
+    assert 'id="to-top"' in home and 'class="scroll-progress"' in home, 'the floating Back to top button and the progress line'
     assert re.search(r'<div id="top"', home)
     first = [s for s in sections if s['type'] == 'text'][0]
     assert esc(first['title']) in home or not first['title'].strip(), 'section titles are baked into the static HTML'
@@ -311,10 +311,10 @@ def check_brand_and_dashboard(builder, destination):
 
 
 def check_soft_controls(destination):
-    """Rounded corners belong to buttons, fields, the quotation panels and the photographs of the blocks (seo-photos-v1); the first-screen photograph, the wide strip, other panels and sections stay square. No "up" button."""
+    """Rounded corners belong to buttons, fields, the quotation panels and the photographs of the blocks (seo-photos-v1); the first-screen photograph, the wide strip, other panels and sections stay square."""
     css = (destination / 'assets/site.css').read_text(encoding='utf-8')
     articles_css = (destination / 'assets/articles.css').read_text(encoding='utf-8')
-    allowed = ('.button', '.icon-button', '.contact-links', 'summary::after', '.field', '.slot-badge', '.num-badge', '.skip', '.lb-close', '.quote-panel', '.b-photos .photo', '#lightbox img', '.nav-toggle')
+    allowed = ('.button', '.icon-button', '.contact-links', 'summary::after', '.field', '.slot-badge', '.num-badge', '.skip', '.lb-close', '.quote-panel', '.b-photos .photo', '#lightbox img', '.nav-toggle', '.to-top')
     for sheet in (css, articles_css):
         for selector, body in re.findall(r'([^{}]+)\{([^{}]*border-radius[^{}]*)\}', sheet):
             values = re.findall(r'border-radius\s*:\s*([^;}]+)', body)
@@ -330,7 +330,7 @@ def check_soft_controls(destination):
     quote = css[css.index('.quote-panel {'):].split('}', 1)[0]
     assert 'border-radius:var(--r-panel)' in quote and 'var(--quote-grad)' in quote, 'quotation panels: soft corners and the colours of the Send button'
     home = (destination / 'index.html').read_text(encoding='utf-8')
-    assert 'to-top' not in home and 'to-top' not in css, 'the up button is gone'
+    assert 'to-top' in home and '.to-top {' in css, 'the floating Back to top button exists'
     assert 'id="top"' in home and 'href="#top"' in home, 'the footer link still goes up'
 
 
@@ -1305,14 +1305,25 @@ def check_nav_and_seo(builder):
         assert home.index('<header class="hero-nav">') > home.index('class="hero-side"') and home.index('<header class="hero-nav">') < home.index('<div class="hero-quote">'), 'the menu stands above the quotation, in the text half'
         assert home.index('<figure class="photo hero-photo">') < home.index('<header class="hero-nav">') and '</figure>' in home[home.index('<figure class="photo hero-photo">'):home.index('<header class="hero-nav">')], 'the menu is not inside the photograph'
         assert re.search(r'<a class="nav-brand" href="#top"><img class="nav-logo" src="assets/brand/logo-light.png" alt="" width="25" height="40" decoding="async"><span>Sport Intuitive</span></a>', nav), 'the logo and the name before a vertical bar'
-        assert re.findall(r'href="#(\w+)"', nav) == ['top', 'intro', 'sessions', 'change', 'about', 'contact'], 'Sessions with its three sections, then My Story and Write to Me'
-        for text in ('>Sessions</button>', '>Intuition in sport</a>', '>Intuition session</a>', '>Reflection session</a>', '>My Story</a>', '>Write to Me</a>', '>Menu</button>'):
+        assert re.findall(r'href="#(\w+)"', nav) == ['top', 'intro', 'sessions', 'change', 'about', 'contact', 'qa'], 'Sessions with its three sections, My Story, then Contact with Write to Me and Q&A'
+        for text in ('>Sessions</button>', '>Intuition in sport</a>', '>Intuition session</a>', '>Reflection session</a>', '>My Story</a>', '>Write to Me</a>', '>Contact</button>', '>Menu</button>'):
             assert text in nav, f'menu text {text}'
         assert 'aria-haspopup="true"' in nav and 'aria-expanded="false"' in nav and 'aria-label="Main"' in nav
         for sid in ('intro', 'sessions', 'change', 'about', 'contact'):
             assert f'id="{sid}"' in home, f'the target {sid} exists'
-        ctas = re.findall(r'<div class="sec-cta" data-cta="(\w+)"><a class="button button-primary" href="#contact">Arrange an introductory conversation</a></div>', home)
+        ctas = re.findall(r'<div class="sec-cta" data-cta="(\w+)"><a class="button button-primary button-cta" href="#contact">Arrange a Free Introductory Conversation</a></div>', home)
         assert ctas == ['sessions', 'change'], 'one button after each of the two sessions'
+        # contact-cta-v1: Contact with two items, the prominent button with the word Free, the floating button, photographs without placeholders
+        assert '>Contact</button>' in nav and nav.count('class="has-sub"') == 2 and '>Q&amp;A</a>' in nav, 'Contact opens a list: Write to Me and Q&A'
+        assert nav.index('>Sessions</button>') < nav.index('>My Story</a>') < nav.index('>Contact</button>'), 'order of the menu: Sessions, My Story, Contact'
+        assert home.count('class="button button-primary button-cta"') == 2, 'the two buttons after the sessions are the prominent ones'
+        assert 'Free' in builder.NAV_DEFAULTS['nav.cta'], 'the word Free stays in the button text'
+        assert 'id="to-top"' in home and 'href="#top"' in home and "$('#to-top')" in home, 'the floating Back to top button and its script'
+        css_text = (work / '_site/assets/site.css').read_text(encoding='utf-8')
+        assert '.button-cta {' in css_text and '.to-top {' in css_text and '.to-top.show {' in css_text
+        assert re.search(r'\.photo > img \{ position:absolute; inset:0; \}', css_text) and 'has-photo' not in css_text and 'has-photo' not in home, 'photographs are visible without a script'
+        assert not re.search(r'<img [^>]*\bsrc="[^"]+"[^>]*>\s*<div class="ph"', home), 'a photograph with a file carries no placeholder text'
+        assert not re.search(r'<img data-slot="1"[^>]*>\s*<div class="ph"', home), 'the first-screen photograph carries no placeholder text'
         sessions = section_html(home, 'sessions')
         assert sessions.index('class="b b-themes themes"') < sessions.index('class="sec-cta"'), 'the button follows the description of the session'
         assert 'sec-cta' not in section_html(home, 'about') and 'sec-cta' not in section_html(home, 'intro')
@@ -1325,7 +1336,7 @@ def check_nav_and_seo(builder):
         home = (work / '_site/index.html').read_text(encoding='utf-8')
         nav = re.search(r'<header class="hero-nav">.*?</header>', home, re.S).group(0)
         assert '#about' not in nav and '#contact' not in nav and 'Contact me' not in nav, 'no section, no menu item'
-        assert re.findall(r'<a class="button button-primary" href="(mailto:[^"]+)">Book a call</a>', home) and home.count('data-cta=') == 2, 'without the form the buttons write an email'
+        assert re.findall(r'<a class="button button-primary button-cta" href="(mailto:[^"]+)">Book a call</a>', home) and home.count('data-cta=') == 2, 'without the form the buttons write an email'
     temporary, work = build(contact_form_enabled=False, email='')
     with temporary:
         home = (work / '_site/index.html').read_text(encoding='utf-8')

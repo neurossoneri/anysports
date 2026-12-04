@@ -642,14 +642,20 @@ content:
     - name: story
       label: 'Меню: «My Story»'
       type: string
+    - name: contact
+      label: 'Меню: «Contact» (раскрывается: Write to Me и Q&A)'
+      type: string
     - name: write
-      label: 'Меню: «Write to Me»'
+      label: 'Меню, под Contact: первый пункт (форма «Write to Me»)'
+      type: string
+    - name: qa
+      label: 'Меню, под Contact: второй пункт (раздел Q&A)'
       type: string
     - name: menu
       label: 'Кнопка меню на телефоне'
       type: string
     - name: cta
-      label: 'Кнопка после каждой из двух сессий (ведёт к форме)'
+      label: 'Кнопка после каждой из двух сессий (ведёт к форме). Слово «Free» в тексте важно: не убирайте его'
       type: string
   - name: footer
     label: Подвал

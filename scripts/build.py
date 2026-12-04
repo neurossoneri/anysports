@@ -52,10 +52,12 @@ UI = {
 
 # nav-v1: подписи быстрой навигации и кнопки после сессий. Правятся в панели (Тексты → «Меню и кнопки»); эти значения нужны, если группа nav пропала из home_en.json.
 NAV_DEFAULTS = {'nav.sessions': 'Sessions', 'nav.intro': 'Intuition in sport', 'nav.intuition': 'Intuition session', 'nav.reflection': 'Reflection session',
-                'nav.story': 'My Story', 'nav.write': 'Write to Me', 'nav.menu': 'Menu', 'nav.cta': 'Arrange an introductory conversation'}
+                'nav.story': 'My Story', 'nav.write': 'Write to Me', 'nav.contact': 'Contact', 'nav.qa': 'Q&A', 'nav.menu': 'Menu',
+                'nav.cta': 'Arrange a Free Introductory Conversation'}
 # (id раздела, ключ подписи): состав меню. Пункт, чьего раздела нет на странице, не показывается. Sessions раскрывается списком из трёх.
 NAV_SESSIONS = (('intro', 'nav.intro'), ('sessions', 'nav.intuition'), ('change', 'nav.reflection'))
-NAV_LINKS = (('about', 'nav.story'), ('contact', 'nav.write'))
+NAV_LINKS = (('about', 'nav.story'),)
+NAV_CONTACT = (('contact', 'nav.write'), ('qa', 'nav.qa'))   # contact-cta-v1: «Contact» раскрывается списком: форма и Q&A
 CTA_SECTIONS = ('sessions', 'change')   # после этих разделов стоит кнопка «Arrange an introductory conversation»
 
 # Fonts are stored on this site (fonts/ is copied to assets/fonts/), so a visitor's browser never contacts a font provider.
@@ -737,6 +739,8 @@ def default_block(kind):
 
 def _warn(message):
     print(f'WARNING: {message}', file=sys.stderr)
+    if os.environ.get('GITHUB_ACTIONS') == 'true':   # contact-cta-v1: в сводке запуска GitHub Actions предупреждение видно сразу
+        print(f'::warning title=Sport Intuitive::{message}')
 
 
 def clean_block(raw, where):
@@ -996,7 +1000,7 @@ class PageContext:
             return f'<figure class="photo quote-bg" aria-hidden="true"><img {attributes} alt="" loading="lazy" decoding="async"></figure>'
         shape = f' style="--ar:{esc(ratio[0])};--ar-m:{esc(ratio[1])}"' if ratio else ''
         return (f'<figure class="photo {frame_class}"{shape}><img {attributes} alt="{esc(alt)}" loading="lazy" decoding="async">'
-                f'{PHOTO_PLACEHOLDER}</figure>')
+                f'{"" if path else PHOTO_PLACEHOLDER}</figure>')   # contact-cta-v1: у фото с файлом заглушки нет
 
 
 SIGNATURE_LINE = re.compile(r'^\s*(?:\[/?[a-z]+(?:=[a-z0-9]+)?\]\s*)*(?:[—–―]|--)\s*(?=\S)')
@@ -1134,7 +1138,7 @@ def render_text_section(section, number, tone, ctx):
         segments.insert(0, f'<div class="sec-grid"><div class="rail">{rail_html}</div></div>')
     if section['id'] in CTA_SECTIONS and ctx.cta_href and ctx.cta_label.strip():
         # nav-v1: after the description of a session, before the wide photographs that only lead into the next section
-        cta = (f'<div class="sec-cta" data-cta="{section["id"]}"><a class="button button-primary" href="{esc(ctx.cta_href)}">{esc(ctx.cta_label.strip())}</a></div>')
+        cta = (f'<div class="sec-cta" data-cta="{section["id"]}"><a class="button button-primary button-cta" href="{esc(ctx.cta_href)}">{esc(ctx.cta_label.strip())}</a></div>')
         at = len(segments)
         while at > 0 and 'class="b b-band' in segments[at - 1]:
             at -= 1
@@ -1197,6 +1201,13 @@ def nav_html(page, copy, site):
                   f'{label("nav.sessions")}</button><ul class="nav-sub" id="nav-sub">'
                   + ''.join(f'<li><a href="#{sid}">{label(key)}</a></li>' for sid, key in sessions) + '</ul></li>')
     items += ''.join(f'<li><a class="nav-link" href="#{sid}">{label(key)}</a></li>' for sid, key in links)
+    contact = [(sid, key) for sid, key in NAV_CONTACT if sid in present]
+    if len(contact) == 1:   # contact-cta-v1: одного подпункта мало для списка: обычная ссылка с названием «Contact»
+        items += f'<li><a class="nav-link" href="#{contact[0][0]}">{label("nav.contact")}</a></li>'
+    elif contact:
+        items += ('<li class="has-sub"><button class="nav-link nav-sub-btn" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="nav-sub-contact">'
+                  f'{label("nav.contact")}</button><ul class="nav-sub" id="nav-sub-contact">'
+                  + ''.join(f'<li><a href="#{sid}">{label(key)}</a></li>' for sid, key in contact) + '</ul></li>')
     menu = (f'<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">{label("nav.menu")}</button>'
             f'<nav class="site-nav" id="site-nav" aria-label="Main"><ul>{items}</ul></nav>') if items else ''
     logo = f'<img class="nav-logo" src="{BRAND_LOGO}" alt="" width="25" height="40" decoding="async">'
@@ -1297,6 +1308,9 @@ def build_home(site, posts, public_url, ready):
         path = photo_path(site.get(field))
         attributes = f'data-slot="{slot["num"]}"'
         if path:
+            if not (OUT / path).is_file():   # contact-cta-v1: ссылка на файл, которого нет в media/
+                _warn(f'главное фото {path} не найдено в папке media; на странице будет пустое место')
+            template = re.sub(r'\s*<div class="ph"[^>]*><svg[^>]*><circle cx="32" cy="22"[^>]*/>.*?</div>', '', template, count=1, flags=re.S)   # заглушки нет, пока есть файл
             attributes += f' src="{esc(path)}"' + size_attrs(path)
             variants = make_variants(OUT, path)
             if variants:
@@ -1322,6 +1336,8 @@ def build_home(site, posts, public_url, ready):
         'inboxEndpoint': inbox_endpoint(site),
         'preview': not ready,   # before launch the empty photo places carry their numbers
     }
+    if 'class="ph"' not in template:   # contact-cta-v1: нет пустых мест, значит текст заглушки не нужен и в исходнике страницы
+        values['en'].pop('photoSoon', None)
     # Content inserted before the page script reads it, right after the empty translation object.
     counts = {lang: sum(p['lang'] == lang for p in posts) for lang in LANGS}
     injection = (f'    Object.assign(SETTINGS, {js_json(settings)});\n'
