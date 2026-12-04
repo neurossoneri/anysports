@@ -98,7 +98,7 @@ def check_static(builder, destination):
     # hero: photograph on the left, text on the right
     assert home.index('<figure class="photo hero-photo">') < home.index('<div class="hero-quote">'), 'hero: photograph first, quotation second'
     assert re.search(r'\.hero-grid \{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)', css), 'hero: the vertical photograph fills exactly half of the first screen'
-    assert 'hero-side-v1' in css and re.search(r'\.hero:not\(\[data-phone="top"\]\) \.hero-grid \{ grid-template-columns:minmax\(0,\.8fr\) minmax\(0,1fr\)', css), 'hero: on a phone the photograph and the text stand side by side again'
+    assert 'hero-side-v2' in css and re.search(r'\.hero:not\(\[data-phone="top"\]\) \.hero-grid \{ grid-template-columns:minmax\(0,\.92fr\) minmax\(0,1fr\)', css), 'hero: on a phone the photograph and the text stand side by side'
     assert not re.search(r'\.hero-grid \{[^}]*grid-template-columns:1fr[;\s]', css), 'hero: two halves also on phones, no stacking'
 
     # soft light bands and soft transitions

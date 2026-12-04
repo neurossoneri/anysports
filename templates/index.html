@@ -449,15 +449,16 @@
       .hero[data-phone="top"] .hero-grid { grid-template-columns:minmax(0,1fr); min-height:0; }
       .hero[data-phone="top"] .hero-photo { min-height:0; width:100%; aspect-ratio:4/5; max-height:78svh; }
       .hero[data-phone="top"] .hero-quote { padding:clamp(24px,6vw,40px) clamp(18px,5vw,32px) clamp(40px,8vw,64px); }
-      /* hero-side-v1: on a phone the first screen is two halves again: the photograph on the left, the text on the right (as on a computer).
-         The headline (26 px) and the caption (15 px) are smaller here so that they fit half a screen. The photograph takes about 44 % of the width. */
+      /* hero-side-v1 / hero-side-v2: on a phone the first screen is two halves: the photograph on the left, the text on the right (as on a computer).
+         v2: the dividing edge is further to the right (the photograph takes about 48 % of the width), the right margin of the text is small (8 px),
+         the headline is 25 px and the caption 16.5 px: they still fit three lines each at 360, 390 and 430 px. */
       @media (max-width:767px) {
-        .hero:not([data-phone="top"]) .hero-grid { grid-template-columns:minmax(0,.8fr) minmax(0,1fr); grid-auto-rows:auto minmax(0,1fr); min-height:min(84svh,680px); }
+        .hero:not([data-phone="top"]) .hero-grid { grid-template-columns:minmax(0,.92fr) minmax(0,1fr); grid-auto-rows:auto minmax(0,1fr); min-height:min(84svh,680px); }
         .hero:not([data-phone="top"]) .hero-photo { min-height:100%; }
-        .hero:not([data-phone="top"]) .hero-quote { padding:24px 16px 40px 14px; }
+        .hero:not([data-phone="top"]) .hero-quote { padding:24px 8px 40px 12px; }
         .hero:not([data-phone="top"]) .hero-quote::before { width:36px; margin-bottom:18px; }
-        .hero:not([data-phone="top"]) .hero-q1 { font-size:26px; line-height:1.22; }
-        .hero:not([data-phone="top"]) .hero-q2 { font-size:15px; line-height:1.6; margin-top:16px; }
+        .hero:not([data-phone="top"]) .hero-q1 { font-size:25px; line-height:1.22; }
+        .hero:not([data-phone="top"]) .hero-q2 { font-size:16.5px; line-height:1.55; margin-top:16px; }
       }
     }
     /* Политика конфиденциальности во всплывающем окне (без JavaScript ссылка открывает обычную страницу) */
